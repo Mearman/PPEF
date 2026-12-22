@@ -213,6 +213,7 @@ describe("run command", () => {
 			writeResults: mock.fn(async () => {
 				// Do nothing
 			}),
+			writeEvaluation: mock.fn(async () => {}),
 			writeAggregates: mock.fn(async () => {
 				// Do nothing
 			}),

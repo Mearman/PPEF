@@ -1,18 +1,25 @@
 /**
  * Claims Evaluator
  *
- * Evaluates explicit hypotheses (claims) against aggregated results.
- * Refactored from src/claims/evaluator.ts into a class-based design
- * that implements the Evaluator interface.
+ * Decides registered claims from raw evaluation results:
+ *
+ * 1. a claim whose runs have not been made is pending;
+ * 2. otherwise the runs in its validity scope give one observation per case;
+ * 3. an interval claim is satisfied when the bias-corrected bootstrap interval of the mean (paired difference, or value) lies wholly beyond the threshold in the asserted direction, violated when it lies wholly on the other side, and inconclusive when it overlaps the threshold or there are too few observations;
+ * 4. the significance test, its Benjamini-Hochberg correction and the effect size are reported beside the outcome and never decide it.
  */
 
-import type { AggregatedResult } from "../types/aggregate.js";
 import type {
 	ClaimEvaluation,
 	ClaimEvaluationSummary,
 	ClaimEvidence,
+	ClaimSetting,
 	ClaimStatus,
+	ComparisonDirection,
 	EvaluationClaim,
+	IntervalClaim,
+	PointClaim,
+	SettingEvaluation,
 } from "../types/claims.js";
 import type {
 	IEvaluator,
@@ -24,9 +31,41 @@ import type {
 	EvaluationSummary,
 	ValidationResult,
 } from "../types/evaluator.js";
+import type { EvaluationResult } from "../types/result.js";
+import { bootstrapMeanInterval } from "../statistical/bootstrap.js";
+import type { BootstrapOptions, ConfidenceInterval } from "../statistical/bootstrap.js";
+import { mean } from "../statistical/descriptive.js";
+import { compareObservations, correctFamilies } from "./comparison.js";
+import type { Correctable } from "./comparison.js";
+import { inCaseOrder, inScope, valuesByCase } from "./observations.js";
+
+/** Fewest observations from which an interval claim can be decided. */
+export const MINIMUM_OBSERVATIONS = 5;
+
+const DEFAULT_SIGNIFICANCE = 0.05;
+
+/** A decided claim or setting, before it is placed in a claim evaluation. */
+interface Judgement {
+	status: ClaimStatus;
+	evidence: ClaimEvidence;
+	reason?: string;
+}
+
+const intervalStatus = (
+	interval: ConfidenceInterval,
+	threshold: number,
+	direction: ComparisonDirection,
+): ClaimStatus => {
+	const above = interval.lower > threshold;
+	const below = interval.upper < threshold;
+	if (!above && !below) return "inconclusive";
+	return above === (direction === "greater") ? "satisfied" : "violated";
+};
+
+const isLevel = (value: number): boolean => value > 0 && value < 1;
 
 /**
- * Claims evaluator - evaluates hypotheses against aggregated results.
+ * Claims evaluator - evaluates registered claims against raw results.
  */
 export class ClaimsEvaluator
 	implements Evaluator<ClaimsEvaluatorConfig, EvaluationContext, ClaimsEvaluatorData>, IEvaluator
@@ -35,7 +74,7 @@ export class ClaimsEvaluator
 	readonly type = "claims" as const;
 
 	/** Schema version */
-	private static readonly VERSION = "1.0.0";
+	private static readonly VERSION = "2.0.0";
 
 	/**
 	 * Validate claims evaluator configuration.
@@ -47,7 +86,6 @@ export class ClaimsEvaluator
 		const errors: string[] = [];
 		const warnings: string[] = [];
 
-		// Check claims array
 		if (!Array.isArray(config.claims)) {
 			errors.push("claims must be an array");
 			return { valid: false, errors, warnings };
@@ -57,11 +95,25 @@ export class ClaimsEvaluator
 			warnings.push("No claims provided - evaluation will produce empty results");
 		}
 
-		// Validate each claim
-		for (let i = 0; i < config.claims.length; i++) {
-			const claim = config.claims[i];
-			const claimErrors = this.validateClaim(claim, i);
-			errors.push(...claimErrors);
+		if (config.minObservations !== undefined && config.minObservations < MINIMUM_OBSERVATIONS) {
+			errors.push(`minObservations must be at least ${String(MINIMUM_OBSERVATIONS)}`);
+		}
+		if (config.iterations !== undefined && !(config.iterations >= 1)) {
+			errors.push("iterations must be at least 1");
+		}
+		for (const level of [config.significanceLevel, config.secondarySignificanceLevel]) {
+			if (level !== undefined && !isLevel(level)) {
+				errors.push("significance levels must lie strictly between 0 and 1");
+			}
+		}
+
+		const identifiers = new Set<string>();
+		for (const [index, claim] of config.claims.entries()) {
+			errors.push(...this.validateClaim(claim, index));
+			if (identifiers.has(claim.claimId)) {
+				errors.push(`Claim[${String(index)}]: duplicate claimId ${claim.claimId}`);
+			}
+			identifiers.add(claim.claimId);
 		}
 
 		return {
@@ -80,62 +132,75 @@ export class ClaimsEvaluator
 	 */
 	private validateClaim(claim: EvaluationClaim, index: number): string[] {
 		const errors: string[] = [];
-		const prefix = `Claim[${index}]`;
+		const prefix = `Claim[${String(index)}]`;
 
-		if (!claim.claimId || typeof claim.claimId !== "string") {
-			errors.push(`${prefix}: claimId is required`);
-		}
-		if (!claim.description || typeof claim.description !== "string") {
-			errors.push(`${prefix}: description is required`);
-		}
-		if (!claim.sut || typeof claim.sut !== "string") {
-			errors.push(`${prefix}: sut is required`);
-		}
-		if (!claim.baseline || typeof claim.baseline !== "string") {
-			errors.push(`${prefix}: baseline is required`);
-		}
-		if (!claim.metric || typeof claim.metric !== "string") {
-			errors.push(`${prefix}: metric is required`);
-		}
-		if (!["greater", "less", "equal"].includes(claim.direction)) {
-			errors.push(`${prefix}: direction must be 'greater', 'less', or 'equal'`);
-		}
-		if (claim.threshold !== undefined && typeof claim.threshold !== "number") {
-			errors.push(`${prefix}: threshold must be a number`);
-		}
+		if (!claim.claimId) errors.push(`${prefix}: claimId is required`);
+		if (!claim.description) errors.push(`${prefix}: description is required`);
 		if (!["global", "caseClass", "parameterRange", "localStructure"].includes(claim.scope)) {
 			errors.push(`${prefix}: scope must be a valid ValidityScope`);
 		}
+		if (claim.kind === "documented") {
+			if (claim.documentation?.citations.length === 0) {
+				errors.push(`${prefix}: a documented comparison needs at least one citation`);
+			}
+			return errors;
+		}
 
+		if (!claim.sut) errors.push(`${prefix}: sut is required`);
+		if (!claim.metric) errors.push(`${prefix}: metric is required`);
+		if (!["greater", "less"].includes(claim.direction)) {
+			errors.push(`${prefix}: direction must be 'greater' or 'less'`);
+		}
+		if (claim.threshold !== undefined && !Number.isFinite(claim.threshold)) {
+			errors.push(`${prefix}: threshold must be a number`);
+		}
+		if (claim.settings?.length === 0) {
+			errors.push(`${prefix}: settings must not be empty`);
+		}
+		if (claim.kind === "point") return errors;
+
+		for (const level of [claim.significanceLevel, claim.secondarySignificanceLevel]) {
+			if (level !== undefined && !isLevel(level)) {
+				errors.push(`${prefix}: significance levels must lie strictly between 0 and 1`);
+			}
+		}
+		if (claim.pairing === "independent" && !claim.pairingRationale) {
+			errors.push(`${prefix}: independent samples need a pairingRationale`);
+		}
 		return errors;
 	}
 
 	/**
-	 * Evaluate claims against aggregated results.
+	 * Evaluate claims against raw results.
 	 *
 	 * @param config - Claims evaluator configuration
-	 * @param input - Evaluation context with aggregates
+	 * @param input - Evaluation context; `rawResults` is required
 	 * @returns Evaluation output
+	 * @throws {Error} When the context has no raw results
 	 */
 	evaluate(
 		config: ClaimsEvaluatorConfig,
 		input: EvaluationContext,
 	): EvaluationOutput<ClaimsEvaluatorData> {
-		const { aggregates } = input;
+		const results = input.rawResults;
+		if (!results) {
+			throw new Error(
+				"Claims are decided from paired observations: provide rawResults (a results file, not an aggregates file)",
+			);
+		}
 
-		// Evaluate all claims
-		const evaluations: ClaimEvaluation[] = config.claims.map((claim) =>
-			this.evaluateClaim(claim, aggregates),
+		const comparisons: Correctable[] = [];
+		const evaluations = config.claims.map((claim) =>
+			this.evaluateClaim(claim, config, results, comparisons),
 		);
-
-		// Create summary
-		const summary = this.createClaimSummary(evaluations);
+		// Fills in the adjusted p-values once every family is complete
+		correctFamilies(comparisons);
 
 		return {
 			type: "claims",
 			version: ClaimsEvaluator.VERSION,
 			timestamp: new Date().toISOString(),
-			data: summary,
+			data: this.createClaimSummary(evaluations),
 			metadata: {
 				inputSource: input.metadata?.source,
 				config,
@@ -143,179 +208,196 @@ export class ClaimsEvaluator
 		};
 	}
 
-	/**
-	 * Evaluate a single claim against aggregated results.
-	 *
-	 * @param claim - The claim to evaluate
-	 * @param aggregates - Aggregated results from the pipeline
-	 * @returns Claim evaluation with status and evidence
-	 */
-	private evaluateClaim(claim: EvaluationClaim, aggregates: AggregatedResult[]): ClaimEvaluation {
-		// Filter aggregates by scope constraints
-		const filteredAggregates = this.filterByScope(aggregates, claim);
-
-		// Find primary and baseline aggregates
-		const primaryAgg = filteredAggregates.find((a) => a.sut === claim.sut);
-		const baselineAgg = filteredAggregates.find((a) => a.sut === claim.baseline);
-
-		// Handle missing data
-		if (!primaryAgg || !baselineAgg) {
-			return this.createInconclusiveResult(
-				claim,
-				primaryAgg ? undefined : "Primary SUT not found",
-				baselineAgg ? undefined : "Baseline SUT not found",
-			);
+	private evaluateClaim(
+		claim: EvaluationClaim,
+		config: ClaimsEvaluatorConfig,
+		results: EvaluationResult[],
+		comparisons: Correctable[],
+	): ClaimEvaluation {
+		if (claim.kind === "documented") {
+			return claim.documentation
+				? { claim, status: claim.documentation.outcome, notes: [claim.documentation.comparison] }
+				: { claim, status: "pending", pendingReason: "No documented comparison with prior work" };
 		}
 
-		// Get metric values
-		const primaryMetric = claim.metric;
-		const baselineMetric = claim.metric;
-		const primaryStats = primaryAgg.metrics[primaryMetric];
-		const baselineStats = baselineAgg.metrics[baselineMetric];
-
-		if (!(primaryMetric in primaryAgg.metrics) || !(baselineMetric in baselineAgg.metrics)) {
-			return this.createInconclusiveResult(
-				claim,
-				"Metric not found in primary results",
-				"Metric not found in baseline results",
-			);
-		}
-
-		// Compute evidence
-		const primaryValue = primaryStats.mean;
-		const baselineValue = baselineStats.mean;
-		const delta = primaryValue - baselineValue;
-		const ratio = baselineValue === 0 ? Infinity : primaryValue / baselineValue;
-
-		// Get statistical significance if available
-		const comparison = primaryAgg.comparisons?.[claim.baseline];
-		const pValue = comparison?.pValue;
-		const effectSize = comparison?.effectSize;
-
-		const evidence: ClaimEvidence = {
-			primaryValue,
-			baselineValue,
-			delta,
-			ratio,
-			pValue,
-			effectSize,
-			n: primaryStats.n + baselineStats.n,
+		const judge = (setting?: ClaimSetting): Judgement => {
+			const sut = setting?.sut ?? claim.sut;
+			const selection = {
+				scopeConstraints: { ...claim.scopeConstraints, ...setting?.scopeConstraints },
+				parameterRanges: { ...claim.parameterRanges, ...setting?.parameterRanges },
+			};
+			const runsOf = (id: string): EvaluationResult[] =>
+				results.filter((r) => r.run.sut === id && inScope(r, selection));
+			return claim.kind === "point"
+				? this.judgePoint(claim, sut, runsOf)
+				: this.judgeInterval(
+						claim,
+						config,
+						sut,
+						setting?.baseline ?? claim.baseline,
+						runsOf,
+						comparisons,
+					);
 		};
 
-		// Determine claim status
-		const status = this.determineClaimStatus(claim, evidence);
+		if (!claim.settings) {
+			const { status, evidence, reason } = judge();
+			return {
+				claim,
+				status,
+				evidence,
+				inconclusiveReason: status === "inconclusive" ? reason : undefined,
+				pendingReason: status === "pending" ? reason : undefined,
+			};
+		}
+
+		const settings: SettingEvaluation[] = claim.settings.map((setting) => ({
+			settingId: setting.settingId,
+			...judge(setting),
+		}));
+		const tallies: Record<ClaimStatus, number> = {
+			satisfied: 0,
+			violated: 0,
+			inconclusive: 0,
+			pending: 0,
+		};
+		for (const setting of settings) tallies[setting.status]++;
+
+		let status: ClaimStatus = "inconclusive";
+		if (tallies.pending > 0) status = "pending";
+		else if (tallies.satisfied === settings.length) status = "satisfied";
+		else if (tallies.violated === settings.length) status = "violated";
 
 		return {
 			claim,
 			status,
-			evidence,
+			settings,
+			tallies,
+			inconclusiveReason: status === "inconclusive" ? "Settings do not agree" : undefined,
+			pendingReason: status === "pending" ? "Some settings have no runs" : undefined,
 		};
 	}
 
-	/**
-	 * Filter aggregates by claim scope constraints.
-	 *
-	 * @param aggregates - All aggregates
-	 * @param claim - Claim with scope constraints
-	 * @returns Filtered aggregates
-	 */
-	private filterByScope(
-		aggregates: AggregatedResult[],
-		claim: EvaluationClaim,
-	): AggregatedResult[] {
-		if (!claim.scopeConstraints) {
-			return aggregates;
+	private judgePoint(
+		claim: PointClaim,
+		sut: string,
+		runsOf: (id: string) => EvaluationResult[],
+	): Judgement {
+		const runs = runsOf(sut);
+		if (runs.length === 0) {
+			return { status: "pending", evidence: { n: 0 }, reason: `No runs of ${sut} in scope` };
 		}
-
-		return aggregates.filter((agg) => {
-			for (const [key, value] of Object.entries(claim.scopeConstraints ?? {})) {
-				if (key === "caseClass") {
-					const allowedClasses = Array.isArray(value) ? value : [value];
-					if (agg.caseClass === undefined || !allowedClasses.includes(agg.caseClass)) {
-						return false;
-					}
-				}
-				// Add more scope constraint checks as needed
-			}
-			return true;
-		});
-	}
-
-	/**
-	 * Create an inconclusive result with reasons.
-	 *
-	 * @param claim - The claim being evaluated
-	 * @param reasons - Reasons for inconclusive status
-	 * @returns Inconclusive claim evaluation
-	 */
-	private createInconclusiveResult(
-		claim: EvaluationClaim,
-		...reasons: (string | undefined)[]
-	): ClaimEvaluation {
-		const validReasons = reasons.filter((r): r is string => r !== undefined);
-
+		const values = inCaseOrder(valuesByCase(runs, claim.metric));
+		if (values.length === 0) {
+			return {
+				status: "inconclusive",
+				evidence: { n: 0 },
+				reason: `No run of ${sut} has a value of ${claim.metric}`,
+			};
+		}
+		const measured = mean(values);
+		const beyond =
+			claim.direction === "greater" ? measured > claim.threshold : measured < claim.threshold;
 		return {
-			claim,
-			status: "inconclusive",
-			evidence: {
-				primaryValue: Number.NaN,
-				baselineValue: Number.NaN,
-				delta: Number.NaN,
-				ratio: Number.NaN,
-			},
-			inconclusiveReason: validReasons.join("; "),
+			status: beyond ? "satisfied" : "violated",
+			evidence: { n: values.length, primaryValue: measured },
 		};
 	}
 
-	/**
-	 * Determine claim status based on evidence.
-	 *
-	 * @param claim - The claim being evaluated
-	 * @param evidence - Computed evidence
-	 * @returns Claim status
-	 */
-	private determineClaimStatus(claim: EvaluationClaim, evidence: ClaimEvidence): ClaimStatus {
-		// Check for missing data
-		if (Number.isNaN(evidence.primaryValue) || Number.isNaN(evidence.baselineValue)) {
-			return "inconclusive";
+	private judgeInterval(
+		claim: IntervalClaim,
+		config: ClaimsEvaluatorConfig,
+		sut: string,
+		baseline: string | undefined,
+		runsOf: (id: string) => EvaluationResult[],
+		comparisons: Correctable[],
+	): Judgement {
+		const runs = runsOf(sut);
+		const baselineRuns = baseline === undefined ? undefined : runsOf(baseline);
+		const missing = [
+			runs.length === 0 ? sut : undefined,
+			baselineRuns?.length === 0 ? baseline : undefined,
+		].filter((id) => id !== undefined);
+		if (missing.length > 0) {
+			return {
+				status: "pending",
+				evidence: { n: 0 },
+				reason: `No runs of ${missing.join(" or ")} in scope`,
+			};
 		}
 
-		// Check statistical significance if required
-		const significanceLevel = claim.significanceLevel ?? 0.05;
-		if (evidence.pValue !== undefined && evidence.pValue > significanceLevel) {
-			return "inconclusive";
-		}
+		const alpha = claim.significanceLevel ?? config.significanceLevel ?? DEFAULT_SIGNIFICANCE;
+		const secondaryAlpha = claim.secondarySignificanceLevel ?? config.secondarySignificanceLevel;
+		const minimum = config.minObservations ?? MINIMUM_OBSERVATIONS;
+		const threshold = claim.threshold ?? 0;
+		const primaryValues = valuesByCase(runs, claim.metric);
+		const baselineValues = baselineRuns && valuesByCase(baselineRuns, claim.metric);
 
-		// Check minimum effect size if required
-		if (
-			claim.minEffectSize !== undefined &&
-			evidence.effectSize !== undefined &&
-			Math.abs(evidence.effectSize) < claim.minEffectSize
-		) {
-			return "inconclusive";
-		}
-
-		// Evaluate direction
-		switch (claim.direction) {
-			case "greater": {
-				if (claim.threshold !== undefined) {
-					return evidence.delta >= claim.threshold ? "satisfied" : "violated";
-				}
-				return evidence.delta > 0 ? "satisfied" : "violated";
+		const inferAt = (level: number): { evidence: ClaimEvidence; interval?: ConfidenceInterval } => {
+			const options: BootstrapOptions = {
+				level,
+				iterations: config.iterations,
+				seed: config.seed,
+			};
+			if (baselineValues === undefined) {
+				const values = inCaseOrder(primaryValues);
+				if (values.length === 0) return { evidence: { n: 0 } };
+				const interval = bootstrapMeanInterval(values, options);
+				return {
+					evidence: { n: values.length, primaryValue: mean(values), interval },
+					interval,
+				};
 			}
+			const comparison = compareObservations(
+				primaryValues,
+				baselineValues,
+				claim.pairing ?? "paired",
+				options,
+			);
+			const { primaryValue, baselineValue } = comparison;
+			const delta =
+				primaryValue === undefined || baselineValue === undefined
+					? undefined
+					: primaryValue - baselineValue;
+			const ratio =
+				primaryValue === undefined || baselineValue === undefined || baselineValue === 0
+					? undefined
+					: primaryValue / baselineValue;
+			return { evidence: { ...comparison, delta, ratio }, interval: comparison.interval };
+		};
 
-			case "less": {
-				if (claim.threshold !== undefined) {
-					return evidence.delta <= -claim.threshold ? "satisfied" : "violated";
-				}
-				return evidence.delta < 0 ? "satisfied" : "violated";
-			}
+		const { evidence, interval } = inferAt(1 - alpha);
+		const enough = evidence.n >= minimum;
+		const statusAt = (candidate: ConfidenceInterval | undefined): ClaimStatus =>
+			enough && candidate ? intervalStatus(candidate, threshold, claim.direction) : "inconclusive";
 
-			case "equal": {
-				const epsilon = claim.threshold ?? 0.001;
-				return Math.abs(evidence.delta) <= epsilon ? "satisfied" : "violated";
-			}
+		if (secondaryAlpha !== undefined && interval) {
+			const secondary = inferAt(1 - secondaryAlpha).interval;
+			if (secondary) evidence.secondary = { interval: secondary, status: statusAt(secondary) };
 		}
+
+		// Too few observations to decide also keeps a comparison out of its correction family
+		if (enough && interval && evidence.pValue !== undefined) {
+			comparisons.push({
+				family: claim.family ?? claim.metric,
+				alpha,
+				pValue: evidence.pValue,
+				interval,
+				apply: (adjustedPValue, significant) => {
+					evidence.adjustedPValue = adjustedPValue;
+					evidence.significant = significant;
+				},
+			});
+		}
+
+		const status = statusAt(interval);
+		let reason: string | undefined;
+		if (!enough) {
+			reason = `${String(evidence.n)} observations, fewer than ${String(minimum)}`;
+		} else if (status === "inconclusive") {
+			reason = "The confidence interval overlaps the threshold";
+		}
+		return { status, evidence, reason };
 	}
 
 	/**
@@ -325,23 +407,23 @@ export class ClaimsEvaluator
 	 * @returns Summary with counts and rates
 	 */
 	private createClaimSummary(evaluations: ClaimEvaluation[]): ClaimEvaluationSummary {
-		const satisfied = evaluations.filter((e) => e.status === "satisfied").length;
-		const violated = evaluations.filter((e) => e.status === "violated").length;
-		const inconclusive = evaluations.filter((e) => e.status === "inconclusive").length;
-
+		const count = (status: ClaimStatus): number =>
+			evaluations.filter((e) => e.status === status).length;
+		const satisfied = count("satisfied");
+		const violated = count("violated");
 		const definitive = satisfied + violated;
-		const satisfactionRate = definitive > 0 ? satisfied / definitive : 0;
 
 		return {
-			version: "1.0.0",
+			version: ClaimsEvaluator.VERSION,
 			timestamp: new Date().toISOString(),
 			evaluations,
 			summary: {
 				total: evaluations.length,
 				satisfied,
 				violated,
-				inconclusive,
-				satisfactionRate,
+				inconclusive: count("inconclusive"),
+				pending: count("pending"),
+				satisfactionRate: definitive > 0 ? satisfied / definitive : 0,
 			},
 		};
 	}
@@ -362,6 +444,7 @@ export class ClaimsEvaluator
 			inconclusive: summary.inconclusive,
 			passRate: summary.satisfactionRate,
 			additional: {
+				pending: summary.pending,
 				satisfactionRate: summary.satisfactionRate,
 			},
 		};

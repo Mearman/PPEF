@@ -10,6 +10,8 @@
  * Returns p-value (smaller = more significant difference)
  */
 
+import { bootstrapMeanInterval } from "./bootstrap.js";
+
 /**
  * Standard normal cumulative distribution function.
  * Uses the Abramowitz and Stegun approximation.
@@ -128,23 +130,12 @@ export const cohensD = (sampleA: number[], sampleB: number[]): number => {
 };
 
 /**
- * Calculate confidence interval for a mean.
+ * Confidence interval for a mean: the bias-corrected bootstrap 95% interval under the default resample count and seed.
  *
- * Uses t-distribution approximation (1.96 for 95% CI with large samples).
- *
- * @param values - Sample values
+ * @param values - At least one value
  * @returns Object with lower and upper bounds
  */
 export const confidenceInterval = (values: number[]): { lower: number; upper: number } => {
-	const n = values.length;
-	const mean = values.reduce((a, b) => a + b, 0) / n;
-	const std = Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (n - 1));
-	const se = std / Math.sqrt(n);
-	const t = 1.96; // Approximation for large samples (95% CI)
-
-	const margin = t * se;
-	return {
-		lower: mean - margin,
-		upper: mean + margin,
-	};
+	const { lower, upper } = bootstrapMeanInterval(values);
+	return { lower, upper };
 };

@@ -7,11 +7,14 @@ Supports claims, robustness, metrics, exploratory, and custom evaluators.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 
+from ppef.aggregation.aggregators import aggregate_by_sut
+from ppef.cli.evaluator_runner import prepare_evaluator
 from ppef.types.evaluator import EvaluationType
 
 VALID_EVALUATION_TYPES: set[str] = {"claims", "robustness", "metrics", "exploratory", "custom"}
@@ -27,30 +30,10 @@ def _to_evaluation_type(value: str) -> EvaluationType:
     return value  # type: ignore[return-value]
 
 
-def _parse_evaluator_config(evaluation_type: str, raw_config: dict[str, Any]) -> Any:
-    """Parse a raw config dict into the appropriate Pydantic model."""
-    from ppef.types.evaluator import (
-        ClaimsEvaluatorConfig,
-        ExploratoryEvaluatorConfig,
-        MetricsEvaluatorConfig,
-        RobustnessEvaluatorConfig,
-    )
-
-    config_types: dict[str, type[Any]] = {
-        "claims": ClaimsEvaluatorConfig,
-        "robustness": RobustnessEvaluatorConfig,
-        "metrics": MetricsEvaluatorConfig,
-        "exploratory": ExploratoryEvaluatorConfig,
-    }
-
-    model_class = config_types.get(evaluation_type)
-    if model_class is not None:
-        return model_class.model_validate(raw_config)
-    return raw_config
-
-
 def evaluate(
-    aggregates_file: Annotated[str, typer.Argument(help="Path to aggregates JSON file")],
+    aggregates_file: Annotated[
+        str, typer.Argument(help="Path to a results or aggregates JSON file")
+    ],
     eval_type: Annotated[
         str,
         typer.Option(
@@ -85,29 +68,21 @@ def evaluate(
         content = Path(aggregates_file).read_text(encoding="utf-8")
         data: dict[str, Any] = json.loads(content)
 
-        # Determine if file has aggregates or raw results
-        has_aggregates = isinstance(data.get("aggregates"), list)
-        has_results = isinstance(data.get("results"), list)
-
+        # Raw results keep the per-case observations that claims and comparisons are paired on
         aggregates: list[dict[str, Any]]
         raw_results: list[dict[str, Any]] | None = None
 
-        if has_aggregates:
+        if isinstance(data.get("results"), list) and data["results"]:
+            raw_results = data["results"]
+            aggregates = aggregate_by_sut(data["results"])
+            typer.echo(f"Found {len(data['results'])} raw results")
+        elif isinstance(data.get("aggregates"), list):
             aggregates = data["aggregates"]
             typer.echo(f"Found {len(aggregates)} aggregated results")
-            if has_results:
-                raw_results = data["results"]
-        elif has_results:
-            typer.echo(f"Found {len(data['results'])} raw results - need to aggregate first")
-            typer.echo(
-                "Error: Please run 'ppef aggregate' on the results file first,"
-                " or use an aggregates file",
-                err=True,
-            )
-            raise SystemExit(1)
         else:
             typer.echo(
-                "Error: Invalid file: must contain 'aggregates' or 'results' array", err=True
+                "Error: Invalid file: must contain a non-empty 'results' or an 'aggregates' array",
+                err=True,
             )
             raise SystemExit(1)
 
@@ -122,56 +97,17 @@ def evaluate(
 
         typer.echo(f"Evaluator type: {evaluation_type}")
 
-        # Get evaluator from registry
-        from ppef.evaluators.registry import EvaluatorRegistry
-
-        evaluator = EvaluatorRegistry.get(evaluation_type)
-        if evaluator is None:
-            typer.echo(f"Error: Evaluator not found for type: {evaluation_type}", err=True)
-            raise SystemExit(1)
-
-        # Parse raw config dict into the appropriate Pydantic model
-        parsed_config: Any = _parse_evaluator_config(evaluation_type, raw_config)
-
-        # Validate config
         typer.echo("\nValidating evaluator configuration...")
-        validation = evaluator.validate_config(parsed_config)
-        if not validation.valid:
-            typer.echo("Error: Evaluator configuration validation failed:", err=True)
-            for err in validation.errors or []:
-                typer.echo(f"  - {err}", err=True)
-            raise SystemExit(1)
-        if validation.warnings:
+        prepared = prepare_evaluator(evaluation_type, raw_config)
+        if prepared.warnings:
             typer.echo("Configuration warnings:")
-            for warning in validation.warnings:
+            for warning in prepared.warnings:
                 typer.echo(f"  - {warning}")
         typer.echo("Configuration valid")
 
-        # Parse aggregates into Pydantic models for evaluators
-        from ppef.types.aggregate import AggregatedResult
-
-        parsed_aggregates: list[Any] = [AggregatedResult.model_validate(a) for a in aggregates]
-
-        # Prepare context
-        context: dict[str, Any] = {
-            "aggregates": parsed_aggregates,
-            "rawResults": raw_results,
-            "metadata": {"source": aggregates_file},
-        }
-
-        # Run evaluation
         typer.echo("\nRunning evaluation...")
-        if evaluation_type == "robustness":
-            if not raw_results:
-                typer.echo(
-                    "Error: Robustness evaluation requires raw results, but none found", err=True
-                )
-                raise SystemExit(1)
-            eval_output = evaluator.evaluate(parsed_config, raw_results)
-        else:
-            eval_output = evaluator.evaluate(parsed_config, context)
+        eval_output, summary = prepared.run(aggregates, raw_results, aggregates_file)
 
-        summary = evaluator.summarize(eval_output)
         typer.echo(f"Evaluation complete: {evaluation_type}")
 
         # Display summary
@@ -195,8 +131,11 @@ def evaluate(
 
         # Determine output path
         output_format = fmt if fmt in VALID_OUTPUT_FORMATS else "json-pretty"
-        default_output_name = aggregates_file.replace(
-            "-aggregates", f"-evaluation-{evaluation_type}"
+        # Never the input path, whatever it is called
+        default_output_name = re.sub(
+            r"(-aggregates|-results)?(-[^/]*)?\.json$",
+            rf"\2-evaluation-{evaluation_type}",
+            aggregates_file,
         )
         output_path = output or default_output_name
 

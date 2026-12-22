@@ -245,9 +245,10 @@ export const ComparisonMetricsSchema = z
 			.number()
 			.optional()
 			.describe("Win rate (% of cases where primary beats baseline)"),
-		uStatistic: z.number().optional().describe("Mann-Whitney U statistic"),
+		wStatistic: z.number().optional().describe("Wilcoxon signed-rank statistic"),
+		testedMetric: z.string().optional().describe("Metric the test and effect size refer to"),
 		pValue: z.number().optional().describe("Statistical significance (p-value)"),
-		effectSize: z.number().optional().describe("Effect size (Cohen's d)"),
+		effectSize: z.number().optional().describe("Effect size (Cohen's d_z)"),
 	})
 	.meta({
 		title: "ComparisonMetrics",
@@ -334,22 +335,39 @@ export const AggregationOutputSchema = z
 // Claims Types (src/types/claims.ts)
 // ============================================================================
 
+const IntervalOutputSchema = z.object({
+	lower: z.number(),
+	upper: z.number(),
+	level: z.number().describe("Confidence level"),
+});
+
+/**
+ * Claim status.
+ */
+export const ClaimStatusSchema = z
+	.enum(["satisfied", "violated", "inconclusive", "pending"])
+	.describe("Status of a claim evaluation");
+
 /**
  * Evidence supporting a claim evaluation.
  */
 export const ClaimEvidenceSchema = z
 	.object({
-		primaryValue: z.number().describe("Primary SUT metric value"),
-		baselineValue: z.number().describe("Baseline SUT metric value"),
-		delta: z.number().describe("Absolute delta (primary - baseline)"),
-		ratio: z.number().describe("Ratio (primary / baseline)"),
-		pValue: z.number().optional().describe("P-value from statistical test"),
-		effectSize: z.number().optional().describe("Effect size (Cohen's d)"),
-		n: z.number().int().optional().describe("Number of observations"),
-		deltaCI95: z
-			.tuple([z.number(), z.number()])
+		n: z.number().int().describe("Number of observations"),
+		primaryValue: z.number().optional().describe("Mean SUT value"),
+		baselineValue: z.number().optional().describe("Mean baseline value"),
+		delta: z.number().optional().describe("primaryValue - baselineValue"),
+		ratio: z.number().optional().describe("primaryValue / baselineValue"),
+		interval: IntervalOutputSchema.optional().describe("Bias-corrected bootstrap interval"),
+		secondary: z
+			.object({ interval: IntervalOutputSchema, status: ClaimStatusSchema })
 			.optional()
-			.describe("95% confidence interval for delta"),
+			.describe("Outcome at the secondary level"),
+		test: z.enum(["wilcoxon-signed-rank", "mann-whitney-u"]).optional(),
+		pValue: z.number().optional().describe("Unadjusted p-value"),
+		adjustedPValue: z.number().optional().describe("Benjamini-Hochberg adjusted p-value"),
+		significant: z.boolean().optional().describe("Rejected, with an interval excluding zero"),
+		effectSize: z.number().optional().describe("Cohen's d_z, or d when independent"),
 	})
 	.meta({
 		title: "ClaimEvidence",
@@ -357,33 +375,19 @@ export const ClaimEvidenceSchema = z
 	});
 
 /**
- * Claim status.
- */
-export const ClaimStatusSchema = z
-	.enum(["satisfied", "violated", "inconclusive"])
-	.describe("Status of a claim evaluation");
-
-/**
  * An evaluation claim (hypothesis) — output form.
  */
 export const EvaluationClaimOutputSchema = z
-	.object({
+	.looseObject({
 		claimId: z.string().describe("Unique identifier for this claim"),
 		description: z.string().describe("Human-readable description"),
-		sut: z.string().describe("Primary SUT being evaluated"),
-		baseline: z.string().describe("Baseline SUT for comparison"),
-		metric: z.string().describe("Metric being compared"),
-		direction: ComparisonDirectionSchema,
-		threshold: z.number().optional().describe("Optional threshold for the difference"),
 		scope: ValidityScopeSchema,
-		scopeConstraints: z
-			.record(z.string(), z.union([PrimitiveSchema, z.array(PrimitiveSchema)]))
-			.optional()
-			.describe("Scope constraints"),
-		significanceLevel: z.number().optional().describe("Required significance level"),
-		minEffectSize: z.number().optional().describe("Minimum effect size"),
-		tags: z.array(z.string()).optional().describe("Tags for filtering"),
-		citation: z.string().optional().describe("Citation/reference for the claim"),
+		kind: z.enum(["interval", "point", "documented"]).optional(),
+		sut: z.string().optional().describe("SUT being evaluated"),
+		baseline: z.string().optional().describe("Comparator"),
+		metric: z.string().optional().describe("Metric being assessed"),
+		direction: ComparisonDirectionSchema.optional(),
+		threshold: z.number().optional().describe("Threshold"),
 	})
 	.meta({
 		title: "EvaluationClaimOutput",
@@ -397,8 +401,29 @@ export const ClaimEvaluationSchema = z
 	.object({
 		claim: EvaluationClaimOutputSchema.describe("The claim being evaluated"),
 		status: ClaimStatusSchema,
-		evidence: ClaimEvidenceSchema.describe("Supporting evidence"),
+		evidence: ClaimEvidenceSchema.optional().describe("Supporting evidence"),
+		settings: z
+			.array(
+				z.object({
+					settingId: z.string(),
+					status: ClaimStatusSchema,
+					evidence: ClaimEvidenceSchema,
+					reason: z.string().optional(),
+				}),
+			)
+			.optional()
+			.describe("Results of each setting"),
+		tallies: z
+			.object({
+				satisfied: z.number().int(),
+				violated: z.number().int(),
+				inconclusive: z.number().int(),
+				pending: z.number().int(),
+			})
+			.optional()
+			.describe("Settings by status"),
 		inconclusiveReason: z.string().optional().describe("Reason for inconclusive status"),
+		pendingReason: z.string().optional().describe("Reason for pending status"),
 		notes: z.array(z.string()).optional().describe("Additional notes"),
 	})
 	.meta({
@@ -419,6 +444,7 @@ export const ClaimEvaluationSummarySchema = z
 			satisfied: z.number().int().describe("Claims satisfied"),
 			violated: z.number().int().describe("Claims violated"),
 			inconclusive: z.number().int().describe("Claims inconclusive"),
+			pending: z.number().int().describe("Claims pending"),
 			satisfactionRate: z
 				.number()
 				.describe("Satisfaction rate (satisfied / (satisfied + violated))"),
@@ -636,6 +662,7 @@ export const PairwiseComparisonSchema = z
 		delta: z.number(),
 		ratio: z.number(),
 		pValue: z.number().optional(),
+		adjustedPValue: z.number().optional(),
 		effectSize: z.number().optional(),
 		significant: z.boolean(),
 	})

@@ -9,7 +9,12 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
-from ppef.statistical.mann_whitney import mann_whitney_u_test
+from ppef.evaluators.observations import in_case_order, values_by_case
+from ppef.statistical.inference import (
+    bootstrap_mean_interval,
+    cohens_dz,
+    wilcoxon_signed_rank,
+)
 
 
 @dataclass
@@ -26,45 +31,6 @@ class SummaryStatsResult:
     sum: float | None = None
     p25: float | None = None
     p75: float | None = None
-
-
-# Simplified t-table for 95% CI (probability = 0.975)
-_T_TABLE: dict[int, float] = {
-    1: 12.706,
-    2: 4.303,
-    3: 3.182,
-    4: 2.776,
-    5: 2.571,
-    6: 2.447,
-    7: 2.365,
-    8: 2.306,
-    9: 2.262,
-    10: 2.228,
-    15: 2.131,
-    20: 2.086,
-    25: 2.06,
-    30: 2.042,
-    40: 2.021,
-    50: 2.009,
-    100: 1.984,
-}
-
-
-def get_t_value(df: int, probability: float = 0.975) -> float:
-    """Get t-value for confidence interval calculation.
-
-    Simplified lookup table for common degrees of freedom.
-    """
-    if probability != 0.975:
-        return 1.96  # Fall back to z-value
-
-    dfs = sorted(_T_TABLE.keys())
-    for key in dfs:
-        if df <= key:
-            return _T_TABLE[key]
-
-    # Large sample: use z-value
-    return 1.96
 
 
 def compute_summary_stats(values: list[float]) -> SummaryStatsResult:
@@ -99,13 +65,11 @@ def compute_summary_stats(values: list[float]) -> SummaryStatsResult:
         variance = sum(squared_diffs) / (n - 1)
         std = math.sqrt(variance)
 
-    # 95% confidence interval
+    # Bootstrap interval, which assumes no distribution; sorted so input order does not matter
     confidence95: tuple[float, float] | None = None
-    if std is not None and n > 1:
-        standard_error = std / math.sqrt(n)
-        t_value = get_t_value(n - 1, 0.975)
-        margin = t_value * standard_error
-        confidence95 = (mean - margin, mean + margin)
+    if n > 1:
+        interval = bootstrap_mean_interval(sorted_values)
+        confidence95 = (interval.lower, interval.upper)
 
     # Percentiles
     p25 = sorted_values[math.floor(n * 0.25)]
@@ -148,78 +112,92 @@ def compute_comparison(
 
     Results are dicts with at minimum: run.caseId and metrics.numeric[metric_name]
     """
-    # Extract values and match by case ID
-    primary_by_case: dict[str, float | None] = {}
-    baseline_by_case: dict[str, float | None] = {}
+    # One observation per case, matched between the two SUTs
+    primary_by_case = values_by_case(primary_results, metric_name)
+    baseline_by_case = values_by_case(baseline_results, metric_name)
+    shared = [case_id for case_id in primary_by_case if case_id in baseline_by_case]
 
-    for result in primary_results:
-        metrics: dict[str, Any] = result.get("metrics", {})
-        numeric: dict[str, Any] = metrics.get("numeric", {})
-        value: float | None = numeric.get(metric_name)
-        run: dict[str, Any] = result["run"]
-        primary_by_case[run["caseId"]] = value
-
-    for result in baseline_results:
-        metrics_b: dict[str, Any] = result.get("metrics", {})
-        numeric_b: dict[str, Any] = metrics_b.get("numeric", {})
-        value_b: float | None = numeric_b.get(metric_name)
-        run_b: dict[str, Any] = result["run"]
-        baseline_by_case[run_b["caseId"]] = value_b
-
-    # Get matching case IDs
-    common_case_ids = [cid for cid in primary_by_case if cid in baseline_by_case]
-
-    if not common_case_ids:
+    if not shared:
         return {"deltas": {"default": 0}, "ratios": {"default": 1}}
 
-    # Extract paired values
-    primary_values: list[float] = []
-    baseline_values: list[float] = []
-    for case_id in common_case_ids:
-        pv = primary_by_case.get(case_id)
-        bv = baseline_by_case.get(case_id)
-        if pv is not None and bv is not None:
-            primary_values.append(pv)
-            baseline_values.append(bv)
+    primary_values = in_case_order(primary_by_case, shared)
+    baseline_values = in_case_order(baseline_by_case, shared)
+    differences = [a - b for a, b in zip(primary_values, baseline_values, strict=True)]
 
-    primary_stats = compute_summary_stats(primary_values)
-    baseline_stats = compute_summary_stats(baseline_values)
-
-    delta = primary_stats.mean - baseline_stats.mean
-    ratio = float("inf") if baseline_stats.mean == 0 else primary_stats.mean / baseline_stats.mean
-
-    # Win rate
-    wins = sum(1 for i, pv in enumerate(primary_values) if pv > baseline_values[i])
-    better_rate = wins / len(primary_values)
-
-    # Mann-Whitney U test
-    mwu_result = mann_whitney_u_test(primary_values, baseline_values)
-
-    # Effect size (Cohen's d)
-    effect_size: float | None = None
-    if (
-        primary_stats.std is not None
-        and baseline_stats.std is not None
-        and primary_stats.n > 1
-        and baseline_stats.n > 1
-    ):
-        pooled_std = math.sqrt(
-            (
-                (primary_stats.n - 1) * primary_stats.std**2
-                + (baseline_stats.n - 1) * baseline_stats.std**2
-            )
-            / (primary_stats.n + baseline_stats.n - 2)
-        )
-        effect_size = 0 if pooled_std == 0 else abs(delta) / pooled_std
+    primary_mean = sum(primary_values) / len(primary_values)
+    baseline_mean = sum(baseline_values) / len(baseline_values)
+    test = wilcoxon_signed_rank(differences)
 
     return {
-        "deltas": {"default": delta},
-        "ratios": {"default": ratio},
-        "betterRate": better_rate,
-        "uStatistic": mwu_result.u,
-        "pValue": mwu_result.p_value,
-        "effectSize": effect_size,
+        "deltas": {"default": primary_mean - baseline_mean},
+        "ratios": {"default": float("inf") if baseline_mean == 0 else primary_mean / baseline_mean},
+        "betterRate": sum(1 for d in differences if d > 0) / len(differences),
+        "testedMetric": metric_name,
+        "wStatistic": test.statistic,
+        "pValue": test.p_value,
+        "effectSize": cohens_dz(differences),
     }
+
+
+def aggregate_by_sut(
+    results: list[dict[str, Any]], compute_comparisons: bool = False
+) -> list[dict[str, Any]]:
+    """Aggregate raw results by SUT, optionally comparing each primary SUT with the baselines."""
+    by_sut: dict[str, list[dict[str, Any]]] = {}
+    for r in results:
+        by_sut.setdefault(r.get("run", {}).get("sut", "unknown"), []).append(r)
+
+    aggregates: list[dict[str, Any]] = []
+    for sut_id, sut_results in by_sut.items():
+        metric_names: set[str] = set()
+        for r in sut_results:
+            metric_names.update(r.get("metrics", {}).get("numeric", {}).keys())
+
+        metrics_summary: dict[str, dict[str, Any]] = {}
+        for metric_name in sorted(metric_names):
+            values = [
+                r["metrics"]["numeric"][metric_name]
+                for r in sut_results
+                if metric_name in r.get("metrics", {}).get("numeric", {})
+            ]
+            if values:
+                stats = compute_summary_stats(values)
+                metrics_summary[metric_name] = {
+                    "n": stats.n,
+                    "mean": stats.mean,
+                    "median": stats.median,
+                    "min": stats.min,
+                    "max": stats.max,
+                    "std": stats.std,
+                    "confidence95": list(stats.confidence95) if stats.confidence95 else None,
+                    "p25": stats.p25,
+                    "p75": stats.p75,
+                }
+
+        sut_role = sut_results[0].get("run", {}).get("sutRole", "primary")
+        entry: dict[str, Any] = {
+            "sut": sut_id,
+            "sutRole": sut_role,
+            "group": {
+                "runCount": len(sut_results),
+                "caseCount": len({r.get("run", {}).get("caseId", "") for r in sut_results}),
+            },
+            "correctness": {},
+            "metrics": metrics_summary,
+        }
+
+        if compute_comparisons and sut_role == "primary" and metric_names:
+            tested = min(metric_names)
+            comparisons = {
+                other: compute_comparison(sut_results, other_results, tested)
+                for other, other_results in by_sut.items()
+                if other_results[0].get("run", {}).get("sutRole", "primary") == "baseline"
+            }
+            if comparisons:
+                entry["comparisons"] = comparisons
+
+        aggregates.append(entry)
+    return aggregates
 
 
 def compute_rankings(

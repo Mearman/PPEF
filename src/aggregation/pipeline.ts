@@ -287,7 +287,8 @@ const computeAllComparisons = (
 				deltas: comparisonDeltas,
 				ratios: comparisonRatios,
 				betterRate: comparisonMetrics?.betterRate,
-				uStatistic: comparisonMetrics?.uStatistic,
+				testedMetric: comparisonMetrics?.testedMetric,
+				wStatistic: comparisonMetrics?.wStatistic,
 				pValue: comparisonMetrics?.pValue,
 				effectSize: comparisonMetrics?.effectSize,
 			};

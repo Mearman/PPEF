@@ -27,6 +27,11 @@ import type {
 	SutMetricRanking,
 	ValidationResult,
 } from "../types/evaluator.js";
+import type { EvaluationResult } from "../types/result.js";
+import { MINIMUM_OBSERVATIONS } from "./claims-evaluator.js";
+import { compareObservations, correctFamilies } from "./comparison.js";
+import type { Correctable } from "./comparison.js";
+import { valuesByCase } from "./observations.js";
 
 /**
  * Exploratory evaluator - hypothesis-free comparative analysis.
@@ -60,11 +65,6 @@ export class ExploratoryEvaluator
 			if (config.significanceLevel <= 0 || config.significanceLevel >= 1) {
 				errors.push("significanceLevel must be between 0 and 1 (exclusive)");
 			}
-		}
-
-		// Validate min effect size if provided
-		if (config.minEffectSize !== undefined && config.minEffectSize < 0) {
-			errors.push("minEffectSize must be non-negative");
 		}
 
 		// Validate metric directions
@@ -127,11 +127,10 @@ export class ExploratoryEvaluator
 
 		// Compute all pairwise comparisons
 		const pairwiseComparisons = this.computePairwiseComparisons(
-			filteredAggregates,
+			input.rawResults,
 			sutsToAnalyze,
 			metricsToAnalyze,
 			significanceLevel,
-			config.minEffectSize,
 		);
 
 		// Analyze case-class effects if requested
@@ -320,142 +319,87 @@ export class ExploratoryEvaluator
 	}
 
 	/**
-	 * Compute all pairwise comparisons.
-	 * @param aggregates
-	 * @param suts
-	 * @param metrics
-	 * @param significanceLevel
-	 * @param minEffectSize
+	 * Compare every pair of SUTs on every metric by the rule claims are reported with: a paired Wilcoxon test corrected by Benjamini-Hochberg within the metric, significant only when the bootstrap interval of the mean paired difference also excludes zero.
+	 *
+	 * @param results - Raw results
+	 * @param suts - SUTs to compare
+	 * @param metrics - Metrics to compare on
+	 * @param significanceLevel - False discovery rate and interval level
+	 * @returns One comparison per metric and pair with at least one shared case
+	 * @throws {Error} When there are no raw results to pair
 	 */
 	private computePairwiseComparisons(
-		aggregates: AggregatedResult[],
+		results: EvaluationResult[] | undefined,
 		suts: string[],
 		metrics: string[],
 		significanceLevel: number,
-		minEffectSize?: number,
 	): PairwiseComparison[] {
+		if (suts.length < 2 || metrics.length === 0) return [];
+		if (!results) {
+			throw new Error(
+				"Pairwise comparisons are paired by case: provide rawResults (a results file, not an aggregates file)",
+			);
+		}
+
 		const comparisons: PairwiseComparison[] = [];
+		const family: Correctable[] = [];
 
-		// For each metric, compare all pairs of SUTs
 		for (const metric of metrics) {
-			for (let index = 0; index < suts.length; index++) {
-				for (let index_ = index + 1; index_ < suts.length; index_++) {
-					const sutA = suts[index];
-					const sutB = suts[index_];
-
-					const comparison = this.compareSutPair(
-						aggregates,
+			const values = new Map(
+				suts.map((sut) => [
+					sut,
+					valuesByCase(
+						results.filter((r) => r.run.sut === sut),
+						metric,
+					),
+				]),
+			);
+			for (const [index, sutA] of suts.entries()) {
+				for (const sutB of suts.slice(index + 1)) {
+					const statistics = compareObservations(
+						values.get(sutA) ?? new Map<string, number>(),
+						values.get(sutB) ?? new Map<string, number>(),
+						"paired",
+						{ level: 1 - significanceLevel },
+					);
+					const { primaryValue, baselineValue, interval, pValue } = statistics;
+					if (
+						primaryValue === undefined ||
+						baselineValue === undefined ||
+						interval === undefined ||
+						pValue === undefined
+					) {
+						continue;
+					}
+					const comparison: PairwiseComparison = {
 						sutA,
 						sutB,
 						metric,
-						significanceLevel,
-						minEffectSize,
-					);
-
-					if (comparison) {
-						comparisons.push(comparison);
+						delta: primaryValue - baselineValue,
+						ratio: baselineValue !== 0 ? primaryValue / baselineValue : Infinity,
+						pValue,
+						effectSize: statistics.effectSize,
+						significant: false,
+					};
+					comparisons.push(comparison);
+					if (statistics.n >= MINIMUM_OBSERVATIONS) {
+						family.push({
+							family: metric,
+							alpha: significanceLevel,
+							pValue,
+							interval,
+							apply: (adjustedPValue, significant) => {
+								comparison.adjustedPValue = adjustedPValue;
+								comparison.significant = significant;
+							},
+						});
 					}
 				}
 			}
 		}
 
+		correctFamilies(family);
 		return comparisons;
-	}
-
-	/**
-	 * Compare a single pair of SUTs for a metric.
-	 * @param aggregates
-	 * @param sutA
-	 * @param sutB
-	 * @param metric
-	 * @param significanceLevel
-	 * @param minEffectSize
-	 */
-	private compareSutPair(
-		aggregates: AggregatedResult[],
-		sutA: string,
-		sutB: string,
-		metric: string,
-		significanceLevel: number,
-		minEffectSize?: number,
-	): PairwiseComparison | null {
-		// Get values for each SUT
-		const valuesA: number[] = [];
-		const valuesB: number[] = [];
-
-		for (const agg of aggregates) {
-			if (!Object.hasOwn(agg.metrics, metric)) continue;
-			const metricStats = agg.metrics[metric];
-
-			if (agg.sut === sutA) {
-				valuesA.push(metricStats.mean);
-			} else if (agg.sut === sutB) {
-				valuesB.push(metricStats.mean);
-			}
-		}
-
-		if (valuesA.length === 0 || valuesB.length === 0) {
-			return null;
-		}
-
-		// Compute basic statistics
-		const meanA = valuesA.reduce((a, b) => a + b, 0) / valuesA.length;
-		const meanB = valuesB.reduce((a, b) => a + b, 0) / valuesB.length;
-		const delta = meanA - meanB;
-		const ratio = meanB !== 0 ? meanA / meanB : Infinity;
-
-		// Use existing comparison data if available
-		let pValue: number | undefined;
-		let effectSize: number | undefined;
-
-		// Look for pre-computed comparison in aggregates
-		const aggA = aggregates.find((agg) => agg.sut === sutA);
-		if (aggA?.comparisons?.[sutB]) {
-			const comparison = aggA.comparisons[sutB];
-			pValue = comparison.pValue;
-			effectSize = comparison.effectSize;
-		}
-
-		// If no pre-computed values, estimate significance
-		if (pValue === undefined && valuesA.length >= 3 && valuesB.length >= 3) {
-			// Compute pooled standard deviation for effect size
-			const varA = this.variance(valuesA);
-			const varB = this.variance(valuesB);
-			const pooledStd = Math.sqrt(
-				((valuesA.length - 1) * varA + (valuesB.length - 1) * varB) /
-					(valuesA.length + valuesB.length - 2),
-			);
-
-			if (pooledStd > 0) {
-				effectSize = delta / pooledStd;
-
-				// Simple two-sample t-test approximation
-				const se = pooledStd * Math.sqrt(1 / valuesA.length + 1 / valuesB.length);
-				const t = delta / se;
-				const df = valuesA.length + valuesB.length - 2;
-
-				// Approximate p-value using normal distribution for large df
-				pValue = df >= 30 ? 2 * (1 - this.normalCdf(Math.abs(t))) : undefined;
-			}
-		}
-
-		// Determine significance
-		const significant =
-			pValue !== undefined &&
-			pValue < significanceLevel &&
-			(minEffectSize === undefined ||
-				(effectSize !== undefined && Math.abs(effectSize) >= minEffectSize));
-
-		return {
-			sutA,
-			sutB,
-			metric,
-			delta,
-			ratio,
-			pValue,
-			effectSize,
-			significant,
-		};
 	}
 
 	/**

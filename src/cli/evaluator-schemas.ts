@@ -23,9 +23,7 @@ export type EvaluationTypeSchema = z.infer<typeof EvaluationTypeSchema>;
 /**
  * Direction of comparison for claims.
  */
-export const ComparisonDirectionSchema = z
-	.enum(["greater", "less", "equal"])
-	.describe("Expected direction of difference");
+export const ComparisonDirectionSchema = z.enum(["greater", "less"]).describe("Asserted direction");
 export type ComparisonDirectionSchema = z.infer<typeof ComparisonDirectionSchema>;
 
 /**
@@ -85,33 +83,86 @@ export const EvaluatorConfigBase = z.object({
  */
 const PrimitiveSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 
+const scopeSelection = {
+	scopeConstraints: z
+		.record(z.string(), z.union([PrimitiveSchema, z.array(PrimitiveSchema)]))
+		.optional()
+		.describe("Allowed values by key: caseClass, or a run configuration key"),
+	parameterRanges: z
+		.record(z.string(), z.tuple([z.number(), z.number()]))
+		.optional()
+		.describe("Inclusive [minimum, maximum] by run configuration key"),
+};
+
+const claimBase = {
+	claimId: z.string().min(1).describe("Unique claim identifier"),
+	description: z.string().min(1).describe("Human-readable claim description"),
+	scope: ValidityScopeSchema,
+	tags: z.array(z.string()).optional().describe("Tags for filtering"),
+	citation: z.string().optional().describe("Citation/reference for the claim"),
+};
+
 /**
- * A single evaluation claim (hypothesis).
+ * One setting of a claim judged over several.
+ */
+export const ClaimSettingSchema = z.strictObject({
+	settingId: z.string().min(1).describe("Unique setting identifier"),
+	sut: z.string().min(1).optional().describe("SUT of this setting"),
+	baseline: z.string().min(1).optional().describe("Baseline of this setting"),
+	...scopeSelection,
+});
+
+const measuredClaim = {
+	...claimBase,
+	...scopeSelection,
+	sut: z.string().min(1).describe("SUT being evaluated"),
+	metric: z.string().min(1).describe("Metric being assessed"),
+	direction: ComparisonDirectionSchema,
+	settings: z
+		.array(ClaimSettingSchema)
+		.min(1)
+		.optional()
+		.describe("Settings the claim is judged in"),
+};
+
+const significanceLevel = z.number().gt(0).lt(1);
+
+const IntervalClaimSchema = z.strictObject({
+	...measuredClaim,
+	kind: z.literal("interval").optional(),
+	baseline: z.string().min(1).optional().describe("Comparator; omit for an absolute claim"),
+	threshold: z.number().optional().describe("Threshold on the difference, or on the value"),
+	significanceLevel: significanceLevel.optional().describe("Primary level (default: 0.05)"),
+	secondarySignificanceLevel: significanceLevel.optional().describe("Stricter level, reported"),
+	family: z.string().min(1).optional().describe("Benjamini-Hochberg family (default: metric)"),
+	pairing: z.enum(["paired", "independent"]).optional().describe("Default: paired"),
+	pairingRationale: z.string().min(1).optional().describe("Why no pairing exists"),
+});
+
+const PointClaimSchema = z.strictObject({
+	...measuredClaim,
+	kind: z.literal("point"),
+	threshold: z.number().describe("Fixed reference value"),
+});
+
+const DocumentedClaimSchema = z.strictObject({
+	...claimBase,
+	kind: z.literal("documented"),
+	documentation: z
+		.strictObject({
+			outcome: z.enum(["satisfied", "violated", "inconclusive"]),
+			comparison: z.string().min(1),
+			citations: z.array(z.string().min(1)).min(1),
+		})
+		.optional()
+		.describe("Documented comparison with prior work; pending without one"),
+});
+
+/**
+ * A single evaluation claim (hypothesis). Unknown keys are rejected, so that a misspelt or unsupported field cannot silently change an outcome.
  */
 export const EvaluationClaimSchema = z
-	.object({
-		claimId: z.string().min(1).describe("Unique claim identifier"),
-		description: z.string().min(1).describe("Human-readable claim description"),
-		sut: z.string().min(1).describe("Primary SUT being evaluated"),
-		baseline: z.string().min(1).describe("Baseline SUT for comparison"),
-		metric: z.string().min(1).describe("Metric being compared"),
-		direction: ComparisonDirectionSchema,
-		threshold: z.number().optional().describe("Optional threshold for the difference"),
-		scope: ValidityScopeSchema,
-		scopeConstraints: z
-			.record(z.string(), z.union([PrimitiveSchema, z.array(PrimitiveSchema)]))
-			.optional()
-			.describe("Scope constraints"),
-		significanceLevel: z
-			.number()
-			.min(0)
-			.max(1)
-			.optional()
-			.describe("Required significance level (default: 0.05)"),
-		minEffectSize: z.number().min(0).optional().describe("Minimum effect size (Cohen's d)"),
-		tags: z.array(z.string()).optional().describe("Tags for filtering"),
-		citation: z.string().optional().describe("Citation/reference for the claim"),
-	})
+	.union([IntervalClaimSchema, PointClaimSchema, DocumentedClaimSchema])
 	.meta({
 		title: "EvaluationClaim",
 		description: "An evaluation claim (hypothesis)",
@@ -123,13 +174,16 @@ export type EvaluationClaimSchema = z.infer<typeof EvaluationClaimSchema>;
  */
 export const ClaimsEvaluatorConfigSchema = EvaluatorConfigBase.extend({
 	claims: z.array(EvaluationClaimSchema).min(1).describe("Claims to evaluate"),
-	significanceLevel: z
+	significanceLevel: significanceLevel.optional().describe("Primary level (default: 0.05)"),
+	secondarySignificanceLevel: significanceLevel.optional().describe("Stricter level, reported"),
+	iterations: z.number().int().min(1).optional().describe("Bootstrap resamples (default: 10000)"),
+	seed: z.number().int().optional().describe("Bootstrap seed (default: 42)"),
+	minObservations: z
 		.number()
-		.min(0)
-		.max(1)
+		.int()
+		.min(5)
 		.optional()
-		.describe("Global significance level override"),
-	minEffectSize: z.number().min(0).optional().describe("Global minimum effect size override"),
+		.describe("Fewest observations that decide an interval claim (default: 5)"),
 }).meta({
 	title: "ClaimsEvaluatorConfig",
 	description: "Configuration for the claims evaluator",
@@ -273,11 +327,6 @@ export const ExploratoryEvaluatorConfigSchema = EvaluatorConfigBase.extend({
 		.max(1)
 		.optional()
 		.describe("Significance level for statistical tests (default: 0.05)"),
-	minEffectSize: z
-		.number()
-		.min(0)
-		.optional()
-		.describe("Minimum effect size to consider meaningful"),
 	computeCorrelations: z.boolean().optional().describe("Whether to compute metric correlations"),
 	analyzeCaseClassEffects: z.boolean().optional().describe("Whether to analyze case-class effects"),
 }).meta({

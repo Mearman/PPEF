@@ -207,14 +207,13 @@ describe("confidenceInterval", () => {
 		assert.ok(result.lower < result.upper);
 	});
 
-	it("should be centered around mean", () => {
+	it("should contain the mean", () => {
 		const values = [10, 20, 30, 40, 50];
 		const mean = values.reduce((a, b) => a + b, 0) / values.length;
 
 		const result = confidenceInterval(values);
 
-		const midpoint = (result.lower + result.upper) / 2;
-		assert.ok(Math.abs(midpoint - mean) < 0.1);
+		assert.ok(result.lower < mean && mean < result.upper);
 	});
 
 	it("should handle identical values", () => {
@@ -233,8 +232,8 @@ describe("confidenceInterval", () => {
 		const result = confidenceInterval(values);
 
 		assert.ok(result.lower < result.upper);
-		assert.ok(result.lower < 5);
-		assert.ok(result.upper > 5);
+		assert.ok(result.lower <= 5);
+		assert.ok(result.upper >= 5);
 	});
 
 	it("should have reasonable interval width for low variance", () => {

@@ -128,6 +128,7 @@ export interface ClaimStatusDisplay {
 	satisfied: string;
 	violated: string;
 	inconclusive: string;
+	pending: string;
 }
 
 /**
@@ -137,6 +138,7 @@ export const LATEX_CLAIM_STATUS: ClaimStatusDisplay = {
 	satisfied: String.raw`\checkmark`,
 	violated: String.raw`\times`,
 	inconclusive: "?",
+	pending: String.raw`\circ`,
 };
 
 /**
@@ -146,4 +148,5 @@ export const UNICODE_CLAIM_STATUS: ClaimStatusDisplay = {
 	satisfied: "✓",
 	violated: "✗",
 	inconclusive: "?",
+	pending: "○",
 };

@@ -12,7 +12,7 @@ from typing import Annotated, Any, cast
 
 import typer
 
-from ppef.aggregation.aggregators import compute_summary_stats
+from ppef.aggregation.aggregators import aggregate_by_sut
 from ppef.cli.output_writer import write_aggregates
 
 
@@ -44,70 +44,8 @@ def aggregate(
         results: list[dict[str, Any]] = cast(list[dict[str, Any]], data["results"])
         typer.echo(f"Found {len(results)} results")
 
-        # Aggregate: group by SUT
         typer.echo("\nComputing aggregations...")
-        by_sut: dict[str, list[dict[str, Any]]] = {}
-        for r in results:
-            sut_id = r.get("run", {}).get("sut", "unknown")
-            by_sut.setdefault(sut_id, []).append(r)
-
-        aggregates: list[dict[str, Any]] = []
-        for sut_id, sut_results in by_sut.items():
-            # Collect all metric names
-            metric_names: set[str] = set()
-            for r in sut_results:
-                metric_names.update(r.get("metrics", {}).get("numeric", {}).keys())
-
-            metrics_summary: dict[str, dict[str, Any]] = {}
-            for metric_name in sorted(metric_names):
-                values = [
-                    r["metrics"]["numeric"][metric_name]
-                    for r in sut_results
-                    if metric_name in r.get("metrics", {}).get("numeric", {})
-                ]
-                if values:
-                    stats = compute_summary_stats(values)
-                    metrics_summary[metric_name] = {
-                        "n": stats.n,
-                        "mean": stats.mean,
-                        "median": stats.median,
-                        "min": stats.min,
-                        "max": stats.max,
-                        "std": stats.std,
-                        "confidence95": list(stats.confidence95) if stats.confidence95 else None,
-                        "p25": stats.p25,
-                        "p75": stats.p75,
-                    }
-
-            sut_role = sut_results[0].get("run", {}).get("sutRole", "primary")
-            case_ids = {r.get("run", {}).get("caseId", "") for r in sut_results}
-
-            agg_entry: dict[str, Any] = {
-                "sut": sut_id,
-                "sutRole": sut_role,
-                "group": {
-                    "runCount": len(sut_results),
-                    "caseCount": len(case_ids),
-                },
-                "correctness": {},
-                "metrics": metrics_summary,
-            }
-
-            # Compute comparisons with baselines if requested
-            if compute_comparisons and sut_role == "primary":
-                from ppef.aggregation.aggregators import compute_comparison
-
-                comparisons: dict[str, Any] = {}
-                for other_sut_id, other_results in by_sut.items():
-                    other_role = other_results[0].get("run", {}).get("sutRole", "primary")
-                    if other_role == "baseline":
-                        for metric_name in sorted(metric_names):
-                            comparison = compute_comparison(sut_results, other_results, metric_name)
-                            comparisons[other_sut_id] = comparison
-                if comparisons:
-                    agg_entry["comparisons"] = comparisons
-
-            aggregates.append(agg_entry)
+        aggregates = aggregate_by_sut(results, compute_comparisons)
 
         # Build aggregation output
         aggregation_output: dict[str, Any] = {

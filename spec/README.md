@@ -277,16 +277,7 @@ function cohensD(sampleA, sampleB):
 
 ### 5.4 Confidence Interval
 
-```
-function confidenceInterval(values):
-    n    = len(values)
-    mean = mean(values)
-    std  = sampleStdDev(values)       // denominator: n-1
-    se   = std / sqrt(n)
-    t    = 1.96                       // large-sample z approximation (95% CI)
-    margin = t * se
-    return { lower: mean - margin, upper: mean + margin }
-```
+`confidenceInterval(values)` is the bias-corrected bootstrap 95% interval of section 5.6 with the default count and seed.
 
 ### 5.5 Summary Statistics
 
@@ -309,14 +300,39 @@ function computeSummaryStats(values):
         variance = sum((v - mean)^2 for v in values) / (n - 1)
         std = sqrt(variance)
 
-    // 95% CI uses t-value lookup table for small samples
-    // Falls back to 1.96 for large samples (df > 100)
+    // Bias-corrected bootstrap 95% interval (5.6) of the sorted values
 
     p25 = sorted[floor(n * 0.25)]
     p75 = sorted[floor(n * 0.75)]
 
     return { n, mean, median, min, max, std, confidence95, sum, p25, p75 }
 ```
+
+### 5.6 Bias-Corrected Bootstrap Interval
+
+Resamples are drawn with xoshiro128** (32-bit), whose four state words are four successive outputs of SplitMix32 started at the seed (increment `0x9e3779b9`, shifts 16, 15 and 15, multipliers `0x21f0aaad` and `0x735a2d97`). One resample of n values draws n integers x and takes the value at `floor(x / 2^32 * n)` for each. Means use Neumaier compensated summation.
+
+```
+function bootstrapMeanInterval(values, level = 0.95, iterations = 10000, seed = 42):
+    if all values equal: return [values[0], values[0]]
+    boot  = [mean(resample(values)) for i in 1..iterations]
+    below = count(b < mean(values) for b in boot) / iterations
+    z0    = quantile(clamp(below, 1/(2*iterations), 1 - 1/(2*iterations)))
+    bound(p) = linear-interpolation quantile of sorted boot at CDF(2*z0 + quantile(p))
+    return [bound((1-level)/2), bound(1 - (1-level)/2)]
+```
+
+`CDF` and `quantile` are the standard normal functions to double precision (not the approximation of 5.1). For independent samples each iteration resamples the first sample, then the second, from the same stream, and takes the difference of means.
+
+### 5.7 Wilcoxon Signed-Rank Test
+
+Zero differences are dropped and tied absolute differences share their mean rank. The statistic is the smaller signed rank sum. The two-sided p-value is exact over all sign assignments to the observed ranks up to 50 non-zero differences, and otherwise the normal approximation with tie correction and no continuity correction. It is 1 when every difference is zero.
+
+### 5.8 Benjamini-Hochberg and Cohen's d_z
+
+The adjusted p-value of rank k of m is the minimum over ranks j >= k of `p(j) * m / j`, capped at 1. d_z is the mean of the paired differences over their sample standard deviation, undefined with fewer than two pairs or no variation.
+
+See `spec/conformance/inference-vectors.json` for pinned values of 5.6 to 5.8.
 
 ## 6. Aggregation Pipeline
 
@@ -339,10 +355,28 @@ Four built-in evaluators, each with validate/evaluate/summarize phases:
 
 ### 7.1 Claims Evaluator
 
-Tests explicit hypotheses: "SUT A has greater metric M than baseline B with p < alpha".
+Decides registered claims. Input: `EvaluationResult[]` + `ClaimsEvaluatorConfig`. Output: `ClaimEvaluationSummary`.
 
-Input: `AggregatedResult[]` + `ClaimsEvaluatorConfig`
-Output: `ClaimEvaluationSummary`
+Claim kinds are `interval` (default; with a `baseline` a comparison, without one absolute), `point` and `documented`. Status is `satisfied`, `violated`, `inconclusive` or `pending`.
+
+```
+function decide(claim):
+    if documented: return documentation.outcome, or pending without documentation
+    if claim has settings:
+        statuses = decide each setting (its keys override the claim's)
+        return pending if any pending; satisfied if all satisfied; violated if all violated; else inconclusive
+    runs = runs of the SUT (and of the baseline) within scopeConstraints and parameterRanges
+    if the SUT or the baseline has no run: return pending
+    observations = mean metric per caseId (repetitions are one observation)
+    if point: satisfied if mean(observations) is strictly beyond threshold in direction, else violated
+              (inconclusive with no observation)
+    d  = paired differences over shared cases, in caseId order (the values themselves if absolute)
+    ci = bootstrapMeanInterval(d, level = 1 - alpha)
+    if count(d) < minObservations (>= 5) or ci contains threshold: inconclusive
+    else satisfied if ci is on the asserted side of threshold, else violated
+```
+
+For every decidable comparison the Wilcoxon p-value is adjusted by Benjamini-Hochberg within the family (`family`, default the metric); `significant` means the adjusted p-value is at most alpha and the interval excludes zero. Neither the p-value nor d_z decides the status. The exploratory evaluator labels its pairwise differences by the same rule.
 
 ### 7.2 Metrics Evaluator
 
@@ -362,7 +396,7 @@ Output: `RobustnessAnalysisOutput`
 
 Hypothesis-free analysis: rankings, pairwise comparisons, correlations.
 
-Input: `AggregatedResult[]` + `ExploratoryEvaluatorConfig`
+Input: `AggregatedResult[]` + `EvaluationResult[]` (for pairwise comparisons) + `ExploratoryEvaluatorConfig`
 Output: `ExploratoryEvaluationSummary`
 
 ## 8. File Formats
@@ -387,7 +421,7 @@ An implementation is conforming if:
 1. It validates experiment configs against `ppef.schema.json`
 2. It produces `EvaluationResult` objects that validate against `ppef.schema.json#/$defs/EvaluationResult`
 3. Its `generateRunId` function produces identical output for all vectors in `spec/conformance/run-id-vectors.json`
-4. Its statistical functions produce output within the specified tolerance for all vectors in `spec/conformance/statistical-vectors.json`
+4. Its statistical functions produce output within the specified tolerance for all vectors in `spec/conformance/statistical-vectors.json` and `spec/conformance/inference-vectors.json`
 5. Its `computeSummaryStats` produces output within the specified tolerance for all vectors in `spec/conformance/aggregation-vectors.json`
 
 Implementations MAY support a subset of evaluator types. Implementations MUST document which evaluators they support.

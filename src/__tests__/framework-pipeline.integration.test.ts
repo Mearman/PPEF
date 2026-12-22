@@ -171,6 +171,7 @@ describe("Framework Pipeline Integration", () => {
 		// Create evaluation context
 		const context: EvaluationContext = {
 			aggregates,
+			rawResults: results,
 			metadata: { source: "test" },
 		};
 
@@ -297,6 +298,7 @@ describe("Framework Pipeline Integration", () => {
 		// Evaluate claims using the new evaluator API
 		const context: EvaluationContext = {
 			aggregates,
+			rawResults: results,
 			metadata: { source: "test" },
 		};
 		const evalOutput = claimsEvaluator.evaluate({ claims }, context);
@@ -310,6 +312,7 @@ describe("Framework Pipeline Integration", () => {
 		const speedEvaluation = evaluations.find((e) => e.claim.claimId === "SPEED");
 		assert.ok(speedEvaluation);
 		const speedEvidence = speedEvaluation.evidence;
+		assert.ok(speedEvidence);
 		assert.strictEqual(speedEvidence.primaryValue, 50);
 		assert.strictEqual(speedEvidence.baselineValue, 100);
 		assert.strictEqual(speedEvidence.delta, -50); // 50 - 100 = -50
@@ -465,6 +468,7 @@ describe("Framework Pipeline Integration", () => {
 		// Evaluate claims using the new evaluator API
 		const context: EvaluationContext = {
 			aggregates,
+			rawResults: results,
 			metadata: { source: "test" },
 		};
 		const evalOutput = claimsEvaluator.evaluate({ claims: [scopedClaim] }, context);
@@ -518,12 +522,13 @@ describe("Framework Pipeline Integration", () => {
 		// Evaluate claims using the new evaluator API
 		const context: EvaluationContext = {
 			aggregates,
+			rawResults: results,
 			metadata: { source: "test" },
 		};
 		const evalOutput = claimsEvaluator.evaluate({ claims: [claim] }, context);
 		const evaluations = evalOutput.data.evaluations;
 
 		assert.strictEqual(evaluations[0].status, "violated");
-		assert.ok(evaluations[0].evidence.delta > 0); // 150 - 100 = 50
+		assert.ok((evaluations[0].evidence?.delta ?? 0) > 0); // 150 - 100 = 50
 	});
 });

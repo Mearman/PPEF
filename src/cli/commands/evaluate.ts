@@ -9,22 +9,11 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import type { Command } from "commander";
 
-import {
-	EvaluatorRegistry,
-	ClaimsEvaluator,
-	RobustnessEvaluator,
-	MetricsEvaluator,
-	ExploratoryEvaluator,
-} from "../../evaluators/index.js";
 import type { ICommandLogger, IFileSystem } from "../command-deps.js";
 import { toBufferEncoding } from "../type-utils.js";
-import type { EvaluationContext, EvaluationType, EvaluationOutput } from "../../types/evaluator.js";
-import {
-	ClaimsEvaluatorConfigSchema,
-	RobustnessEvaluatorConfigSchema,
-	MetricsEvaluatorConfigSchema,
-	ExploratoryEvaluatorConfigSchema,
-} from "../evaluator-schemas.js";
+import type { EvaluationType } from "../../types/evaluator.js";
+import { prepareEvaluator } from "../evaluator-runner.js";
+import { aggregateResults } from "../../aggregation/pipeline.js";
 import type { AggregatedResult } from "../../types/aggregate.js";
 import type { EvaluationResult } from "../../types/result.js";
 import { LaTeXRenderer } from "../../renderers/latex-renderer.js";
@@ -39,7 +28,7 @@ type OutputFormat = "json" | "json-pretty" | "latex" | "markdown";
  *
  * This function is exported for testing.
  *
- * @param aggregatesFile - Path to aggregates JSON file
+ * @param aggregatesFile - Path to a results or aggregates JSON file
  * @param options - Command options
  * @param dependencies - Injected dependencies
  */
@@ -72,30 +61,22 @@ export async function executeEvaluate(
 			results?: EvaluationResult[];
 		} = JSON.parse(content);
 
-		// Determine if file has aggregates or raw results
-		const hasAggregates = data.aggregates && Array.isArray(data.aggregates);
-		const hasResults = data.results && Array.isArray(data.results);
-
+		// Raw results keep the per-case observations that claims and comparisons are paired on; aggregates are derived from them
 		let aggregates: AggregatedResult[];
 		let rawResults: EvaluationResult[] | undefined;
 
-		if (hasAggregates && data.aggregates) {
-			aggregates = data.aggregates;
-			logger.info(`Found ${aggregates.length} aggregated results`);
-		} else if (hasResults) {
-			// Need to aggregate first
+		if (Array.isArray(data.results) && data.results.length > 0) {
 			rawResults = data.results;
-			logger.info(`Found ${data.results?.length ?? 0} raw results - need to aggregate first`);
-			logger.error(
-				"Please run 'ppef aggregate' on the results file first, or use an aggregates file",
-			);
-			processExit(1);
-			return; // Type narrowing
+			aggregates = aggregateResults(data.results);
+			logger.info(`Found ${String(rawResults.length)} raw results`);
+		} else if (Array.isArray(data.aggregates)) {
+			aggregates = data.aggregates;
+			logger.info(`Found ${String(aggregates.length)} aggregated results`);
 		} else {
-			throw new Error("Invalid file: must contain 'aggregates' or 'results' array");
+			throw new Error("Invalid file: must contain a non-empty 'results' or an 'aggregates' array");
 		}
 
-		// Load evaluator config as raw JSON (validated per-type in switch below)
+		// Load evaluator config as raw JSON (validated per type)
 		let rawConfig: unknown;
 		if (options.config) {
 			logger.info(`Loading evaluator config from: ${options.config}`);
@@ -106,244 +87,16 @@ export async function executeEvaluate(
 			rawConfig = {};
 		}
 
-		// Get evaluator from registry using type-safe retrieval
 		logger.info(`Evaluator type: ${options.type}`);
-
-		// Type-safe evaluator retrieval and execution
-		let output: EvaluationOutput<unknown>;
-		let summary: {
-			total: number;
-			passed?: number;
-			failed?: number;
-			inconclusive?: number;
-			passRate?: number;
-			additional?: Record<string, number | string>;
-		};
-
-		switch (options.type) {
-			case "claims": {
-				const evaluator = EvaluatorRegistry.getAs("claims", ClaimsEvaluator);
-				if (!evaluator) {
-					logger.error(`Evaluator not found for type: claims`);
-					processExit(1);
-					return; // Type narrowing
-				}
-
-				// Validate config with Zod schema
-				logger.subheader("Validating evaluator configuration...");
-				const parseResult = ClaimsEvaluatorConfigSchema.safeParse(rawConfig);
-				if (!parseResult.success) {
-					logger.error("Evaluator configuration validation failed:");
-					for (const issue of parseResult.error.issues) {
-						logger.error(`  - ${issue.path.join(".")}: ${issue.message}`);
-					}
-					processExit(1);
-					return; // Type narrowing
-				}
-				const claimsConfig = parseResult.data;
-
-				// Also run evaluator's own validation (business logic checks)
-				const validation = evaluator.validateConfig(claimsConfig);
-				if (!validation.valid) {
-					logger.error("Evaluator configuration validation failed:");
-					for (const error of validation.errors ?? []) {
-						logger.error(`  - ${error}`);
-					}
-					processExit(1);
-					return; // Type narrowing
-				}
-				if (validation.warnings && validation.warnings.length > 0) {
-					logger.warn("Configuration warnings:");
-					for (const warning of validation.warnings) {
-						logger.warn(`  - ${warning}`);
-					}
-				}
-				logger.info("Configuration valid");
-
-				// Prepare evaluation context
-				const context: EvaluationContext = {
-					aggregates,
-					rawResults,
-					metadata: {
-						source: aggregatesFile,
-					},
-				};
-
-				// Run evaluation
-				logger.subheader("Running evaluation...");
-				const evalOutput = evaluator.evaluate(claimsConfig, context);
-				output = evalOutput;
-				summary = evaluator.summarize(evalOutput);
-				break;
-			}
-			case "robustness": {
-				const evaluator = EvaluatorRegistry.getAs("robustness", RobustnessEvaluator);
-				if (!evaluator) {
-					logger.error(`Evaluator not found for type: robustness`);
-					processExit(1);
-					return; // Type narrowing
-				}
-
-				// Validate config with Zod schema
-				logger.subheader("Validating evaluator configuration...");
-				const parseResult = RobustnessEvaluatorConfigSchema.safeParse(rawConfig);
-				if (!parseResult.success) {
-					logger.error("Evaluator configuration validation failed:");
-					for (const issue of parseResult.error.issues) {
-						logger.error(`  - ${issue.path.join(".")}: ${issue.message}`);
-					}
-					processExit(1);
-					return; // Type narrowing
-				}
-				const robustnessConfig = parseResult.data;
-
-				// Also run evaluator's own validation (business logic checks)
-				const validation = evaluator.validateConfig(robustnessConfig);
-				if (!validation.valid) {
-					logger.error("Evaluator configuration validation failed:");
-					for (const error of validation.errors ?? []) {
-						logger.error(`  - ${error}`);
-					}
-					processExit(1);
-					return; // Type narrowing
-				}
-				if (validation.warnings && validation.warnings.length > 0) {
-					logger.warn("Configuration warnings:");
-					for (const warning of validation.warnings) {
-						logger.warn(`  - ${warning}`);
-					}
-				}
-				logger.info("Configuration valid");
-
-				// Robustness evaluator requires raw results, not aggregates
-				if (!rawResults || rawResults.length === 0) {
-					logger.error("Robustness evaluation requires raw results, but none found");
-					processExit(1);
-					return; // Type narrowing
-				}
-
-				// Run evaluation
-				logger.subheader("Running evaluation...");
-				const evalOutput = evaluator.evaluate(robustnessConfig, rawResults);
-				output = evalOutput;
-				summary = evaluator.summarize(evalOutput);
-				break;
-			}
-			case "metrics": {
-				const evaluator = EvaluatorRegistry.getAs("metrics", MetricsEvaluator);
-				if (!evaluator) {
-					logger.error(`Evaluator not found for type: metrics`);
-					processExit(1);
-					return; // Type narrowing
-				}
-
-				// Validate config with Zod schema
-				logger.subheader("Validating evaluator configuration...");
-				const parseResult = MetricsEvaluatorConfigSchema.safeParse(rawConfig);
-				if (!parseResult.success) {
-					logger.error("Evaluator configuration validation failed:");
-					for (const issue of parseResult.error.issues) {
-						logger.error(`  - ${issue.path.join(".")}: ${issue.message}`);
-					}
-					processExit(1);
-					return; // Type narrowing
-				}
-				const metricsConfig = parseResult.data;
-
-				// Also run evaluator's own validation (business logic checks)
-				const validation = evaluator.validateConfig(metricsConfig);
-				if (!validation.valid) {
-					logger.error("Evaluator configuration validation failed:");
-					for (const error of validation.errors ?? []) {
-						logger.error(`  - ${error}`);
-					}
-					processExit(1);
-					return; // Type narrowing
-				}
-				if (validation.warnings && validation.warnings.length > 0) {
-					logger.warn("Configuration warnings:");
-					for (const warning of validation.warnings) {
-						logger.warn(`  - ${warning}`);
-					}
-				}
-				logger.info("Configuration valid");
-
-				// Prepare evaluation context
-				const context: EvaluationContext = {
-					aggregates,
-					rawResults,
-					metadata: {
-						source: aggregatesFile,
-					},
-				};
-
-				// Run evaluation
-				logger.subheader("Running evaluation...");
-				const evalOutput = evaluator.evaluate(metricsConfig, context);
-				output = evalOutput;
-				summary = evaluator.summarize(evalOutput);
-				break;
-			}
-			case "exploratory": {
-				const evaluator = EvaluatorRegistry.getAs("exploratory", ExploratoryEvaluator);
-				if (!evaluator) {
-					logger.error(`Evaluator not found for type: exploratory`);
-					processExit(1);
-					return; // Type narrowing
-				}
-
-				// Validate config with Zod schema
-				logger.subheader("Validating evaluator configuration...");
-				const parseResult = ExploratoryEvaluatorConfigSchema.safeParse(rawConfig);
-				if (!parseResult.success) {
-					logger.error("Evaluator configuration validation failed:");
-					for (const issue of parseResult.error.issues) {
-						logger.error(`  - ${issue.path.join(".")}: ${issue.message}`);
-					}
-					processExit(1);
-					return; // Type narrowing
-				}
-				const exploratoryConfig = parseResult.data;
-
-				// Also run evaluator's own validation (business logic checks)
-				const validation = evaluator.validateConfig(exploratoryConfig);
-				if (!validation.valid) {
-					logger.error("Evaluator configuration validation failed:");
-					for (const error of validation.errors ?? []) {
-						logger.error(`  - ${error}`);
-					}
-					processExit(1);
-					return; // Type narrowing
-				}
-				if (validation.warnings && validation.warnings.length > 0) {
-					logger.warn("Configuration warnings:");
-					for (const warning of validation.warnings) {
-						logger.warn(`  - ${warning}`);
-					}
-				}
-				logger.info("Configuration valid");
-
-				// Prepare evaluation context
-				const context: EvaluationContext = {
-					aggregates,
-					rawResults,
-					metadata: {
-						source: aggregatesFile,
-					},
-				};
-
-				// Run evaluation
-				logger.subheader("Running evaluation...");
-				const evalOutput = evaluator.evaluate(exploratoryConfig, context);
-				output = evalOutput;
-				summary = evaluator.summarize(evalOutput);
-				break;
-			}
-			default:
-				logger.error(`Unsupported evaluator type: ${options.type}`);
-				processExit(1);
-				return; // Type narrowing
+		logger.subheader("Validating evaluator configuration...");
+		const prepared = prepareEvaluator(options.type, rawConfig);
+		for (const warning of prepared.warnings) {
+			logger.warn(`  - ${warning}`);
 		}
+		logger.info("Configuration valid");
+
+		logger.subheader("Running evaluation...");
+		const { output, summary } = prepared.run({ aggregates, rawResults, source: aggregatesFile });
 
 		logger.info(`Evaluation complete: ${output.type}`);
 
@@ -373,7 +126,8 @@ export async function executeEvaluate(
 
 		// Determine output path
 		const format = options.format ?? "json-pretty";
-		const defaultOutputName = aggregatesFile.replace(/-aggregates/, `-evaluation-${options.type}`);
+		// Never the input path, whatever it is called
+		const defaultOutputName = `${aggregatesFile.replace(/(-aggregates|-results)?(-[^/]*)?\.json$/, "$2")}-evaluation-${options.type}`;
 		const outputPath = options.output ?? defaultOutputName;
 
 		// Format and write output
@@ -446,7 +200,7 @@ export function registerEvaluateCommand(program: Command): void {
 	program
 		.command("evaluate")
 		.description("Evaluate results using the extensible evaluator system")
-		.argument("<aggregates-file>", "Path to aggregates JSON file")
+		.argument("<input-file>", "Path to a results or aggregates JSON file")
 		.requiredOption("-t, --type <type>", "Evaluation type (claims|robustness|metrics|custom)")
 		.option("-c, --config <path>", "Evaluator configuration JSON file")
 		.option("-o, --output <path>", "Output file path")

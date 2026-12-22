@@ -100,6 +100,7 @@ class TestStringLengthExample:
 
         results_dir = tmp_path / "results"
         aggregates_path = _find_aggregates(results_dir)
+        results_path = next(results_dir.glob("*-results-*.json"))
 
         agg_content = json.loads(aggregates_path.read_text())
         assert isinstance(agg_content.get("aggregates"), list)
@@ -107,7 +108,7 @@ class TestStringLengthExample:
 
         # Evaluate claims (reuse shared JSON config)
         claims_output = _run_evaluator(
-            aggregates_path,
+            results_path,
             "claims",
             EXAMPLES_DIR / "string-length" / "eval-claims.json",
             tmp_path / "claims-output.json",
@@ -116,7 +117,7 @@ class TestStringLengthExample:
 
         # Evaluate exploratory
         exploratory_output = _run_evaluator(
-            aggregates_path,
+            results_path,
             "exploratory",
             EXAMPLES_DIR / "string-length" / "eval-exploratory.json",
             tmp_path / "exploratory-output.json",
@@ -148,13 +149,14 @@ class TestSortingAlgorithmsExample:
         assert results_dir.exists()
 
         aggregates_path = _find_aggregates(results_dir)
+        results_path = next(results_dir.glob("*-results-*.json"))
         agg_content = json.loads(aggregates_path.read_text())
         assert isinstance(agg_content.get("aggregates"), list)
         assert len(agg_content["aggregates"]) >= 4
 
         # Evaluate claims
         claims_output = _run_evaluator(
-            aggregates_path,
+            results_path,
             "claims",
             EXAMPLES_DIR / "sorting-algorithms" / "eval-claims.json",
             tmp_path / "claims-output.json",
@@ -172,7 +174,7 @@ class TestSortingAlgorithmsExample:
 
         # Evaluate exploratory
         exploratory_output = _run_evaluator(
-            aggregates_path,
+            results_path,
             "exploratory",
             EXAMPLES_DIR / "sorting-algorithms" / "eval-exploratory.json",
             tmp_path / "exploratory-output.json",
@@ -196,13 +198,14 @@ class TestSearchAlgorithmsExample:
         assert results_dir.exists()
 
         aggregates_path = _find_aggregates(results_dir)
+        results_path = next(results_dir.glob("*-results-*.json"))
         agg_content = json.loads(aggregates_path.read_text())
         assert isinstance(agg_content.get("aggregates"), list)
         assert len(agg_content["aggregates"]) >= 4
 
         # Evaluate claims
         claims_output = _run_evaluator(
-            aggregates_path,
+            results_path,
             "claims",
             EXAMPLES_DIR / "search-algorithms" / "eval-claims.json",
             tmp_path / "claims-output.json",
@@ -220,7 +223,7 @@ class TestSearchAlgorithmsExample:
 
         # Evaluate exploratory
         exploratory_output = _run_evaluator(
-            aggregates_path,
+            results_path,
             "exploratory",
             EXAMPLES_DIR / "search-algorithms" / "eval-exploratory.json",
             tmp_path / "exploratory-output.json",

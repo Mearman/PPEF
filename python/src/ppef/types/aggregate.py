@@ -29,7 +29,8 @@ class ComparisonMetrics(BaseModel):
     deltas: dict[str, float]
     ratios: dict[str, float]
     better_rate: float | None = Field(default=None, alias="betterRate")
-    u_statistic: float | None = Field(default=None, alias="uStatistic")
+    tested_metric: str | None = Field(default=None, alias="testedMetric")
+    w_statistic: float | None = Field(default=None, alias="wStatistic")
     p_value: float | None = Field(default=None, alias="pValue")
     effect_size: float | None = Field(default=None, alias="effectSize")
 

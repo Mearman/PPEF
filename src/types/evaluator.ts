@@ -209,11 +209,20 @@ export interface ClaimsEvaluatorConfig extends EvaluatorConfig {
 	/** Claims to evaluate */
 	claims: EvaluationClaim[];
 
-	/** Optional significance level override */
+	/** Primary significance level for claims that state none (default: 0.05) */
 	significanceLevel?: number;
 
-	/** Optional minimum effect size override */
-	minEffectSize?: number;
+	/** Stricter level reported beside each outcome, for claims that state none */
+	secondarySignificanceLevel?: number;
+
+	/** Bootstrap resamples (default: 10000) */
+	iterations?: number;
+
+	/** Bootstrap seed (default: 42) */
+	seed?: number;
+
+	/** Fewest observations that can decide an interval claim (default and floor: 5) */
+	minObservations?: number;
 }
 
 /**
@@ -455,10 +464,13 @@ export interface PairwiseComparison {
 	/** Ratio (sutA / sutB) */
 	ratio: number;
 
-	/** p-value from statistical test */
+	/** Unadjusted p-value of the paired Wilcoxon signed-rank test */
 	pValue?: number;
 
-	/** Effect size (Cohen's d or similar) */
+	/** Benjamini-Hochberg adjusted p-value within the metric */
+	adjustedPValue?: number;
+
+	/** Effect size (Cohen's d_z) */
 	effectSize?: number;
 
 	/** Whether the difference is statistically significant */
@@ -523,9 +535,6 @@ export interface ExploratoryEvaluatorConfig extends EvaluatorConfig {
 
 	/** Significance level for statistical tests (default: 0.05) */
 	significanceLevel?: number;
-
-	/** Minimum effect size to consider meaningful */
-	minEffectSize?: number;
 
 	/** Whether to compute metric correlations */
 	computeCorrelations?: boolean;

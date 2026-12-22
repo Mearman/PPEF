@@ -41,8 +41,13 @@ class EvaluationSummary(BaseModel):
 # Claims evaluator config
 class ClaimsEvaluatorConfig(EvaluatorConfig):
     claims: list[EvaluationClaim]
-    significance_level: float | None = Field(default=None, alias="significanceLevel")
-    min_effect_size: float | None = Field(default=None, alias="minEffectSize")
+    significance_level: float | None = Field(default=None, alias="significanceLevel", gt=0, lt=1)
+    secondary_significance_level: float | None = Field(
+        default=None, alias="secondarySignificanceLevel", gt=0, lt=1
+    )
+    iterations: int | None = Field(default=None, ge=1)
+    seed: int | None = None
+    min_observations: int | None = Field(default=None, alias="minObservations", ge=5)
 
 
 # Robustness evaluator config
@@ -113,6 +118,7 @@ class PairwiseComparison(BaseModel):
     delta: float
     ratio: float
     p_value: float | None = Field(default=None, alias="pValue")
+    adjusted_p_value: float | None = Field(default=None, alias="adjustedPValue")
     effect_size: float | None = Field(default=None, alias="effectSize")
     significant: bool
 
@@ -147,7 +153,6 @@ class ExploratoryEvaluatorConfig(EvaluatorConfig):
         default=None, alias="metricDirections"
     )
     significance_level: float | None = Field(default=None, alias="significanceLevel")
-    min_effect_size: float | None = Field(default=None, alias="minEffectSize")
     compute_correlations: bool | None = Field(default=None, alias="computeCorrelations")
     analyze_case_class_effects: bool | None = Field(default=None, alias="analyzeCaseClassEffects")
 

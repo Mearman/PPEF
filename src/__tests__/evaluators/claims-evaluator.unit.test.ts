@@ -1,482 +1,313 @@
 /**
- * Unit tests for Claims Evaluator
- *
- * Tests the claims evaluator functionality including edge cases
- * for different directions, thresholds, and the summarize method.
+ * The claims evaluator's outcome rules.
  */
 
 import { describe, it } from "node:test";
 import { strict as assert } from "node:assert";
 
 import { ClaimsEvaluator } from "../../evaluators/claims-evaluator.js";
-import { createMockAggregate, createMockSummaryStats } from "../test-helpers.js";
+import { createMockResult } from "../test-helpers.js";
 import type {
-	ClaimsEvaluatorConfig,
-	EvaluationContext,
-	EvaluationOutput,
-} from "../../types/evaluator.js";
-import type { EvaluationClaim } from "../../types/claims.js";
+	ClaimEvaluation,
+	DocumentedClaim,
+	EvaluationClaim,
+	IntervalClaim,
+} from "../../types/claims.js";
+import type { ClaimsEvaluatorConfig } from "../../types/evaluator.js";
+import type { EvaluationResult } from "../../types/result.js";
 
-/**
- * Test helpers
- */
+const evaluator = new ClaimsEvaluator();
 
-function createTestClaim(overrides?: Partial<EvaluationClaim>): EvaluationClaim {
-	return {
-		claimId: "C001",
-		description: "Test claim",
-		sut: "primary-sut",
-		baseline: "baseline-sut",
-		metric: "execution-time",
-		direction: "less",
+/** One run per value, on cases case-0, case-1, and so on. */
+const runs = (
+	sut: string,
+	values: number[],
+	extra: { caseClass?: string; config?: Record<string, number> } = {},
+): EvaluationResult[] =>
+	values.map((value, index) =>
+		createMockResult({
+			run: {
+				runId: `${sut}-${String(index)}-${JSON.stringify(extra)}`,
+				sut,
+				sutRole: "primary",
+				caseId: `case-${String(index)}`,
+				...extra,
+			},
+			metrics: { numeric: { score: value } },
+		}),
+	);
+
+const claim = (overrides: Partial<IntervalClaim> = {}): IntervalClaim => ({
+	claimId: "C1",
+	description: "a beats b",
+	sut: "a",
+	baseline: "b",
+	metric: "score",
+	direction: "greater",
+	scope: "global",
+	...overrides,
+});
+
+const decide = (
+	claims: EvaluationClaim[],
+	rawResults: EvaluationResult[],
+	config: Partial<ClaimsEvaluatorConfig> = {},
+): ClaimEvaluation[] =>
+	evaluator.evaluate({ claims, ...config }, { aggregates: [], rawResults }).data.evaluations;
+
+const high = [10, 11, 12, 13, 14, 15];
+const low = [1, 3, 2, 5, 4, 6];
+
+describe("interval rule on a paired comparison", () => {
+	const results = [...runs("a", high), ...runs("b", low)];
+
+	it("is satisfied when the interval lies beyond the threshold in the asserted direction", () => {
+		const [outcome] = decide([claim()], results);
+		assert.equal(outcome.status, "satisfied");
+		assert.ok(outcome.evidence);
+		assert.equal(outcome.evidence.n, 6);
+		assert.equal(outcome.evidence.test, "wilcoxon-signed-rank");
+		assert.equal(outcome.evidence.pValue, 0.03125);
+		assert.equal(outcome.evidence.significant, true);
+		assert.ok((outcome.evidence.interval?.lower ?? 0) > 0);
+	});
+
+	it("is violated when the interval lies wholly on the other side", () => {
+		assert.equal(decide([claim({ direction: "less" })], results)[0].status, "violated");
+		assert.equal(decide([claim({ threshold: 20 })], results)[0].status, "violated");
+	});
+
+	it("reads a threshold as a value of the signed difference for 'less'", () => {
+		const [outcome] = decide(
+			[claim({ sut: "b", baseline: "a", direction: "less", threshold: -5 })],
+			results,
+		);
+		assert.equal(outcome.status, "satisfied");
+	});
+
+	it("is inconclusive when the interval overlaps the threshold", () => {
+		const [outcome] = decide([claim({ threshold: 9 })], results);
+		assert.equal(outcome.status, "inconclusive");
+	});
+
+	it("is inconclusive below five pairs, recording n", () => {
+		const [outcome] = decide([claim()], [...runs("a", high.slice(0, 4)), ...runs("b", low)]);
+		assert.equal(outcome.status, "inconclusive");
+		assert.equal(outcome.evidence?.n, 4);
+		assert.equal(outcome.evidence.adjustedPValue, undefined);
+	});
+
+	it("is inconclusive, not pending, when runs yield no value", () => {
+		const [outcome] = decide([claim({ metric: "absent" })], results);
+		assert.equal(outcome.status, "inconclusive");
+		assert.equal(outcome.evidence?.n, 0);
+	});
+
+	it("is pending when a side has no runs", () => {
+		const [outcome] = decide([claim()], runs("a", high));
+		assert.equal(outcome.status, "pending");
+		assert.match(outcome.pendingReason ?? "", /b/);
+	});
+
+	it("does not let effect size decide", () => {
+		const noisy = [...runs("a", [1.1, 2.1, 3.1, 4.1, 5.1]), ...runs("b", [1, 2, 3, 4, 5])];
+		assert.equal(decide([claim()], noisy)[0].status, "satisfied");
+	});
+
+	it("averages repetitions of a case into one observation", () => {
+		const [outcome] = decide([claim()], [...results, ...runs("a", high, { config: { rep: 2 } })]);
+		assert.equal(outcome.evidence?.n, 6);
+	});
+
+	it("does not depend on the order of the runs", () => {
+		assert.deepEqual(decide([claim()], [...results].reverse()), decide([claim()], results));
+	});
+
+	it("reports the outcome at a secondary level without letting it decide", () => {
+		const [outcome] = decide([claim()], results, { secondarySignificanceLevel: 0.01 });
+		assert.equal(outcome.status, "satisfied");
+		assert.equal(outcome.evidence?.secondary?.interval.level, 0.99);
+	});
+
+	it("honours a higher observation floor", () => {
+		const [outcome] = decide([claim()], results, { minObservations: 10 });
+		assert.equal(outcome.status, "inconclusive");
+	});
+
+	it("requires raw results", () => {
+		assert.throws(
+			() => evaluator.evaluate({ claims: [claim()] }, { aggregates: [] }),
+			/rawResults/,
+		);
+	});
+});
+
+describe("correction within families", () => {
+	const results = [
+		...runs("a", high),
+		...runs("b", low),
+		...runs("c", [10.5, 10.5, 12.5, 12.5, 14.5, 14.5]),
+	];
+	const claims = [claim(), claim({ claimId: "C2", baseline: "c" })];
+
+	it("adjusts p-values within one metric", () => {
+		const [first, second] = decide(claims, results);
+		assert.ok((first.evidence?.adjustedPValue ?? 0) >= (first.evidence?.pValue ?? 1));
+		assert.equal(second.evidence?.significant, false);
+	});
+
+	it("keeps separate families apart", () => {
+		const [first] = decide(
+			[claim({ family: "one" }), claim({ claimId: "C2", baseline: "c" })],
+			results,
+		);
+		assert.equal(first.evidence?.adjustedPValue, first.evidence?.pValue);
+	});
+});
+
+describe("absolute claim", () => {
+	const absolute = claim({ baseline: undefined, threshold: 5 });
+
+	it("bootstraps the mean of the values against the threshold", () => {
+		const [outcome] = decide([absolute], runs("a", high));
+		assert.equal(outcome.status, "satisfied");
+		assert.equal(outcome.evidence?.pValue, undefined);
+	});
+
+	it("is inconclusive below five observations", () => {
+		assert.equal(decide([absolute], runs("a", [10, 11]))[0].status, "inconclusive");
+	});
+});
+
+describe("validity scope", () => {
+	const results = [
+		...runs("a", high, { caseClass: "large", config: { budget: 10 } }),
+		...runs("a", low, { caseClass: "small", config: { budget: 100 } }),
+	];
+	const absolute = claim({ baseline: undefined, threshold: 8 });
+
+	it("selects case classes", () => {
+		const [outcome] = decide([{ ...absolute, scopeConstraints: { caseClass: "large" } }], results);
+		assert.equal(outcome.status, "satisfied");
+	});
+
+	it("selects parameter ranges", () => {
+		const [outcome] = decide([{ ...absolute, parameterRanges: { budget: [50, 200] } }], results);
+		assert.equal(outcome.status, "violated");
+	});
+
+	it("selects configuration values", () => {
+		const [outcome] = decide([{ ...absolute, scopeConstraints: { budget: 10 } }], results);
+		assert.equal(outcome.status, "satisfied");
+	});
+
+	it("is pending when nothing is in scope", () => {
+		const [outcome] = decide([{ ...absolute, scopeConstraints: { caseClass: "none" } }], results);
+		assert.equal(outcome.status, "pending");
+	});
+});
+
+describe("claim over several settings", () => {
+	const results = [...runs("a", high), ...runs("z", low)];
+	const over = (...suts: string[]): IntervalClaim =>
+		claim({
+			baseline: undefined,
+			threshold: 8,
+			settings: suts.map((sut) => ({ settingId: sut, sut })),
+		});
+
+	it("is satisfied only if every setting is", () => {
+		const [outcome] = decide([over("a")], results);
+		assert.equal(outcome.status, "satisfied");
+	});
+
+	it("is violated only if every setting is", () => {
+		assert.equal(decide([over("z")], results)[0].status, "violated");
+	});
+
+	it("is inconclusive when settings disagree, with tallies", () => {
+		const [outcome] = decide([over("a", "z")], results);
+		assert.equal(outcome.status, "inconclusive");
+		assert.deepEqual(outcome.tallies, { satisfied: 1, violated: 1, inconclusive: 0, pending: 0 });
+	});
+
+	it("is pending while any setting has no runs", () => {
+		assert.equal(decide([over("a", "unrun")], results)[0].status, "pending");
+	});
+});
+
+describe("point claim", () => {
+	const point: EvaluationClaim = {
+		kind: "point",
+		claimId: "P1",
+		description: "better than chance",
+		sut: "a",
+		metric: "score",
+		direction: "greater",
+		threshold: 0.33,
 		scope: "global",
-		...overrides,
 	};
-}
 
-function createTestContext(
-	aggregates: ReturnType<typeof createMockAggregate>[],
-): EvaluationContext {
-	return {
-		aggregates,
-		metadata: { source: "test" },
+	it("checks the measured mean against the reference, at any n", () => {
+		assert.equal(decide([point], runs("a", [0.9]))[0].status, "satisfied");
+		assert.equal(decide([point], runs("a", [0.33]))[0].status, "violated");
+	});
+
+	it("is pending without runs", () => {
+		assert.equal(decide([point], [])[0].status, "pending");
+	});
+});
+
+describe("documented claim", () => {
+	const documented: DocumentedClaim = {
+		kind: "documented",
+		claimId: "O1",
+		description: "new",
+		scope: "global",
 	};
-}
 
-describe("ClaimsEvaluator - edge cases", () => {
-	const evaluator = new ClaimsEvaluator();
-
-	describe("greater direction - uncovered branches", () => {
-		it("should satisfy when delta > 0 without threshold", () => {
-			const claim = createTestClaim({
-				sut: "high-value",
-				baseline: "low-value",
-				metric: "accuracy",
-				direction: "greater",
-			});
-
-			const aggregates = [
-				createMockAggregate("high-value", "primary", undefined, {
-					accuracy: createMockSummaryStats([0.85]),
-				}),
-				createMockAggregate("low-value", "baseline", undefined, {
-					accuracy: createMockSummaryStats([0.75]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			assert.equal(output.data.evaluations[0].status, "satisfied");
-		});
-
-		it("should violate when delta <= 0 without threshold", () => {
-			const claim = createTestClaim({
-				sut: "low-value",
-				baseline: "high-value",
-				metric: "accuracy",
-				direction: "greater",
-			});
-
-			const aggregates = [
-				createMockAggregate("low-value", "primary", undefined, {
-					accuracy: createMockSummaryStats([0.75]),
-				}),
-				createMockAggregate("high-value", "baseline", undefined, {
-					accuracy: createMockSummaryStats([0.85]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			assert.equal(output.data.evaluations[0].status, "violated");
-		});
-
-		it("should violate when delta == 0 without threshold", () => {
-			const claim = createTestClaim({
-				sut: "sut-a",
-				baseline: "sut-b",
-				metric: "accuracy",
-				direction: "greater",
-			});
-
-			const aggregates = [
-				createMockAggregate("sut-a", "primary", undefined, {
-					accuracy: createMockSummaryStats([0.8]),
-				}),
-				createMockAggregate("sut-b", "baseline", undefined, {
-					accuracy: createMockSummaryStats([0.8]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			assert.equal(output.data.evaluations[0].status, "violated");
-		});
+	it("is pending without a documented comparison", () => {
+		assert.equal(decide([documented], [])[0].status, "pending");
 	});
 
-	describe("less direction - uncovered branches", () => {
-		it("should satisfy when delta < 0 without threshold", () => {
-			const claim = createTestClaim({
-				sut: "low-value",
-				baseline: "high-value",
-				metric: "execution-time",
-				direction: "less",
-			});
+	it("takes the documented outcome", () => {
+		const withEvidence: DocumentedClaim = {
+			...documented,
+			documentation: { outcome: "satisfied", comparison: "Absent from X", citations: ["X"] },
+		};
+		assert.equal(decide([withEvidence], [])[0].status, "satisfied");
+	});
+});
 
-			const aggregates = [
-				createMockAggregate("low-value", "primary", undefined, {
-					"execution-time": createMockSummaryStats([80]),
-				}),
-				createMockAggregate("high-value", "baseline", undefined, {
-					"execution-time": createMockSummaryStats([120]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			assert.equal(output.data.evaluations[0].status, "satisfied");
+describe("configuration and summary", () => {
+	it("rejects an independent comparison without a rationale, and duplicate identifiers", () => {
+		const validation = evaluator.validateConfig({
+			claims: [claim({ pairing: "independent" }), claim()],
 		});
-
-		it("should violate when delta >= 0 without threshold", () => {
-			const claim = createTestClaim({
-				sut: "high-value",
-				baseline: "low-value",
-				metric: "execution-time",
-				direction: "less",
-			});
-
-			const aggregates = [
-				createMockAggregate("high-value", "primary", undefined, {
-					"execution-time": createMockSummaryStats([120]),
-				}),
-				createMockAggregate("low-value", "baseline", undefined, {
-					"execution-time": createMockSummaryStats([80]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			assert.equal(output.data.evaluations[0].status, "violated");
-		});
-
-		it("should violate when delta == 0 without threshold", () => {
-			const claim = createTestClaim({
-				sut: "sut-a",
-				baseline: "sut-b",
-				metric: "execution-time",
-				direction: "less",
-			});
-
-			const aggregates = [
-				createMockAggregate("sut-a", "primary", undefined, {
-					"execution-time": createMockSummaryStats([100]),
-				}),
-				createMockAggregate("sut-b", "baseline", undefined, {
-					"execution-time": createMockSummaryStats([100]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			assert.equal(output.data.evaluations[0].status, "violated");
-		});
-
-		it("should satisfy when delta <= -threshold", () => {
-			const claim = createTestClaim({
-				sut: "low-value",
-				baseline: "high-value",
-				metric: "execution-time",
-				direction: "less",
-				threshold: 10,
-			});
-
-			const aggregates = [
-				createMockAggregate("low-value", "primary", undefined, {
-					"execution-time": createMockSummaryStats([80]),
-				}),
-				createMockAggregate("high-value", "baseline", undefined, {
-					"execution-time": createMockSummaryStats([100]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			// delta = -20, threshold = 10, -20 <= -10 is true
-			assert.equal(output.data.evaluations[0].status, "satisfied");
-		});
-
-		it("should violate when delta > -threshold", () => {
-			const claim = createTestClaim({
-				sut: "low-value",
-				baseline: "high-value",
-				metric: "execution-time",
-				direction: "less",
-				threshold: 50,
-			});
-
-			const aggregates = [
-				createMockAggregate("low-value", "primary", undefined, {
-					"execution-time": createMockSummaryStats([80]),
-				}),
-				createMockAggregate("high-value", "baseline", undefined, {
-					"execution-time": createMockSummaryStats([100]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			// delta = -20, threshold = 50, -20 > -50 is true, so violated
-			assert.equal(output.data.evaluations[0].status, "violated");
-		});
+		assert.equal(validation.valid, false);
+		assert.equal(validation.errors?.length, 2);
 	});
 
-	describe("equal direction - uncovered branches", () => {
-		it("should satisfy when delta within default epsilon", () => {
-			const claim = createTestClaim({
-				sut: "sut-a",
-				baseline: "sut-b",
-				metric: "output-size",
-				direction: "equal",
-			});
-
-			const aggregates = [
-				createMockAggregate("sut-a", "primary", undefined, {
-					"output-size": createMockSummaryStats([100.0005]),
-				}),
-				createMockAggregate("sut-b", "baseline", undefined, {
-					"output-size": createMockSummaryStats([100]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			// |100.0005 - 100| = 0.0005 <= 0.001 (default epsilon)
-			assert.equal(output.data.evaluations[0].status, "satisfied");
-		});
-
-		it("should violate when delta exceeds default epsilon", () => {
-			const claim = createTestClaim({
-				sut: "sut-a",
-				baseline: "sut-b",
-				metric: "output-size",
-				direction: "equal",
-			});
-
-			const aggregates = [
-				createMockAggregate("sut-a", "primary", undefined, {
-					"output-size": createMockSummaryStats([105]),
-				}),
-				createMockAggregate("sut-b", "baseline", undefined, {
-					"output-size": createMockSummaryStats([100]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			// |105 - 100| = 5 > 0.001
-			assert.equal(output.data.evaluations[0].status, "violated");
-		});
-
-		it("should use custom epsilon when threshold provided", () => {
-			const claim = createTestClaim({
-				sut: "sut-a",
-				baseline: "sut-b",
-				metric: "output-size",
-				direction: "equal",
-				threshold: 10,
-			});
-
-			const aggregates = [
-				createMockAggregate("sut-a", "primary", undefined, {
-					"output-size": createMockSummaryStats([108]),
-				}),
-				createMockAggregate("sut-b", "baseline", undefined, {
-					"output-size": createMockSummaryStats([100]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			// |108 - 100| = 8 <= 10
-			assert.equal(output.data.evaluations[0].status, "satisfied");
-		});
-
-		it("should violate when delta exceeds custom epsilon", () => {
-			const claim = createTestClaim({
-				sut: "sut-a",
-				baseline: "sut-b",
-				metric: "output-size",
-				direction: "equal",
-				threshold: 5,
-			});
-
-			const aggregates = [
-				createMockAggregate("sut-a", "primary", undefined, {
-					"output-size": createMockSummaryStats([108]),
-				}),
-				createMockAggregate("sut-b", "baseline", undefined, {
-					"output-size": createMockSummaryStats([100]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-
-			// |108 - 100| = 8 > 5
-			assert.equal(output.data.evaluations[0].status, "violated");
-		});
+	it("rejects an observation floor below five", () => {
+		assert.equal(evaluator.validateConfig({ claims: [], minObservations: 2 }).valid, false);
 	});
 
-	describe("summarize method", () => {
-		it("should map satisfied to passed and satisfactionRate to passRate", () => {
-			const claim = createTestClaim({
-				sut: "primary-sut",
-				baseline: "baseline-sut",
-				metric: "accuracy",
-				direction: "greater",
-			});
+	it("tests independent samples with Mann-Whitney U", () => {
+		const [outcome] = decide(
+			[claim({ pairing: "independent", pairingRationale: "different inputs" })],
+			[...runs("a", high), ...runs("b", low)],
+		);
+		assert.equal(outcome.status, "satisfied");
+		assert.equal(outcome.evidence?.test, "mann-whitney-u");
+	});
 
-			const aggregates = [
-				createMockAggregate("primary-sut", "primary", undefined, {
-					accuracy: createMockSummaryStats([0.85]),
-				}),
-				createMockAggregate("baseline-sut", "baseline", undefined, {
-					accuracy: createMockSummaryStats([0.75]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-			const summary = evaluator.summarize(output);
-
-			assert.equal(summary.total, 1);
-			assert.equal(summary.passed, 1);
-			assert.equal(summary.failed, 0);
-			assert.equal(summary.passRate, 1);
-			assert.equal(summary.additional?.satisfactionRate, 1);
-		});
-
-		it("should map violated to failed", () => {
-			const claim = createTestClaim({
-				sut: "primary-sut",
-				baseline: "baseline-sut",
-				metric: "accuracy",
-				direction: "greater",
-			});
-
-			const aggregates = [
-				createMockAggregate("primary-sut", "primary", undefined, {
-					accuracy: createMockSummaryStats([0.75]),
-				}),
-				createMockAggregate("baseline-sut", "baseline", undefined, {
-					accuracy: createMockSummaryStats([0.85]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-			const summary = evaluator.summarize(output);
-
-			assert.equal(summary.total, 1);
-			assert.equal(summary.passed, 0);
-			assert.equal(summary.failed, 1);
-			assert.equal(summary.passRate, 0);
-		});
-
-		it("should handle mixed results with correct satisfaction rate", () => {
-			const claims = [
-				createTestClaim({
-					claimId: "C001",
-					sut: "sut-1",
-					baseline: "sut-2",
-					metric: "accuracy",
-					direction: "greater",
-				}),
-				createTestClaim({
-					claimId: "C002",
-					sut: "sut-1",
-					baseline: "sut-2",
-					metric: "accuracy",
-					direction: "greater",
-				}),
-				createTestClaim({
-					claimId: "C003",
-					sut: "sut-1",
-					baseline: "sut-2",
-					metric: "accuracy",
-					direction: "greater",
-				}),
-			];
-
-			const aggregates = [
-				createMockAggregate("sut-1", "primary", undefined, {
-					accuracy: createMockSummaryStats([0.85]),
-				}),
-				createMockAggregate("sut-2", "baseline", undefined, {
-					accuracy: createMockSummaryStats([0.75]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims };
-			const output = evaluator.evaluate(config, context);
-			const summary = evaluator.summarize(output);
-
-			assert.equal(summary.total, 3);
-			assert.equal(summary.passed, 3);
-			assert.equal(summary.failed, 0);
-			assert.equal(summary.passRate, 1);
-		});
-
-		it("should handle inconclusive results correctly", () => {
-			const claim = createTestClaim({
-				sut: "missing-sut",
-				baseline: "baseline-sut",
-				metric: "accuracy",
-				direction: "greater",
-			});
-
-			const aggregates = [
-				createMockAggregate("baseline-sut", "baseline", undefined, {
-					accuracy: createMockSummaryStats([0.75]),
-				}),
-			];
-
-			const context = createTestContext(aggregates);
-			const config: ClaimsEvaluatorConfig = { claims: [claim] };
-			const output = evaluator.evaluate(config, context);
-			const summary = evaluator.summarize(output);
-
-			assert.equal(summary.total, 1);
-			assert.equal(summary.passed, 0);
-			assert.equal(summary.failed, 0);
-			assert.equal(summary.inconclusive, 1);
-			assert.equal(summary.passRate, 0);
-		});
+	it("counts the four outcomes", () => {
+		const output = evaluator.evaluate(
+			{ claims: [claim(), claim({ claimId: "C2", sut: "unrun" })] },
+			{ aggregates: [], rawResults: [...runs("a", high), ...runs("b", low)] },
+		);
+		assert.equal(output.data.summary.satisfied, 1);
+		assert.equal(output.data.summary.pending, 1);
+		assert.equal(evaluator.summarize(output).additional?.pending, 1);
 	});
 });

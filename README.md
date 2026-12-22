@@ -11,7 +11,7 @@ Published npm package with dual ESM/CJS output. Single runtime dependency: `comm
 - **Type-safe**: Strict TypeScript with generic SUT, Case, and Evaluator abstractions
 - **Registry**: Centralized registries for Systems Under Test (SUTs) and evaluation cases with role/tag filtering
 - **Execution**: Deterministic execution with worker threads, checkpointing, memory monitoring, and binary SUT support
-- **Statistical**: Mann-Whitney U test, Cohen's d, confidence intervals
+- **Statistical**: bias-corrected bootstrap intervals, Wilcoxon signed-rank and Mann-Whitney U tests, Benjamini-Hochberg correction, Cohen's d_z and d
 - **Aggregation**: Summary stats, pairwise comparisons, and rankings across runs
 - **Evaluation**: Four built-in evaluators — claims, robustness, metrics, and exploratory
 - **Rendering**: LaTeX table generation for thesis integration
@@ -153,7 +153,7 @@ The typical pipeline chains CLI commands: validate, run, aggregate, then evaluat
 ppef validate config.json
     → ppef run config.json
         → ppef aggregate results.json
-            → ppef evaluate aggregates.json -t claims -c claims.json
+            → ppef evaluate results.json -t claims -c claims.json
 ```
 
 ### 1. Validate Configuration
@@ -197,12 +197,12 @@ ppef aggregate results.json -o aggregates.json --compute-comparisons
 
 Run evaluators against aggregated (or raw) results. Each evaluator type takes a JSON config file.
 
-#### Claims — Test Explicit Hypotheses
+#### Claims: Test Explicit Hypotheses
 
-Test whether SUT A outperforms baseline B on a given metric with statistical significance:
+Claims are decided from the raw results file, because every comparison is paired case by case:
 
 ```bash
-ppef evaluate aggregates.json -t claims -c claims.json -v
+ppef evaluate results.json -t claims -c claims.json -v
 ```
 
 **claims.json**:
@@ -223,6 +223,25 @@ ppef evaluate aggregates.json -t claims -c claims.json -v
   "significanceLevel": 0.05
 }
 ```
+
+Each claim ends in one of four statuses: `satisfied`, `violated`, `inconclusive` or `pending`.
+
+1. A claim whose runs have not been made (no run of the SUT, or of the baseline, in scope) is `pending`.
+2. The runs in scope give one observation per case: the mean of the metric over that case's repetitions. A comparison uses the cases both SUTs ran.
+3. An interval claim is `satisfied` when the bias-corrected bootstrap interval (10,000 seeded resamples) of the mean paired difference lies wholly beyond `threshold` (default 0) in the asserted `direction`, `violated` when it lies wholly on the other side, and `inconclusive` when it overlaps the threshold or there are fewer than five observations.
+4. The Wilcoxon signed-rank p-value, its Benjamini-Hochberg adjustment within the claim's `family` (default: the metric) and Cohen's d_z are reported beside the status and never decide it. `significant` is true when the correction rejects the test and the interval excludes zero.
+
+Other forms:
+
+- **Absolute**: omit `baseline`; the interval is that of the SUT's own values against `threshold`.
+- **Point** (`"kind": "point"`): the measured mean against a fixed reference value, such as chance accuracy.
+- **Documented** (`"kind": "documented"`): adjudicated by a `documentation` block (`outcome`, `comparison`, `citations`), for example originality against prior work; `pending` without one.
+- **Over settings** (`"settings": [{ "settingId": "...", "sut": "...", "parameterRanges": {} }]`): `satisfied` only if every setting is, `violated` only if every setting is, `pending` while any is, and otherwise `inconclusive`, with `tallies`.
+- **Independent samples** (`"pairing": "independent"` with a `pairingRationale`): Mann-Whitney U, and the interval of the difference of means with each sample resampled on its own.
+
+`scopeConstraints` matches the case class (`caseClass`) or run configuration keys, and `parameterRanges` selects inclusive ranges of configuration values. `secondarySignificanceLevel` adds the outcome at a stricter level. The config also takes `iterations`, `seed` and `minObservations` (at least five).
+
+Claims listed under `evaluators` in an experiment config are validated before any run and evaluated when `ppef run` finishes.
 
 #### Metrics — Threshold, Baseline, and Range Criteria
 
@@ -397,7 +416,7 @@ SUTs + Cases (Registries)
 
 **Evaluator** (`Evaluator<TConfig, TInput, TOutput>`): Extensible evaluation with `validateConfig()`, `evaluate()`, `summarize()`. Four built-in types:
 
-- **ClaimsEvaluator** — tests explicit hypotheses with statistical significance
+- **ClaimsEvaluator** — decides registered claims as satisfied, violated, inconclusive or pending
 - **RobustnessEvaluator** — sensitivity analysis under perturbations
 - **MetricsEvaluator** — multi-criterion threshold/baseline/target-range evaluation
 - **ExploratoryEvaluator** — hypothesis-free analysis (rankings, pairwise comparisons, correlations, case-class effects)
