@@ -11,6 +11,7 @@
  */
 
 import { bootstrapMeanInterval } from "./bootstrap.js";
+import { standardNormalCDF } from "./normal.js";
 
 /**
  * Standard normal cumulative distribution function.
@@ -87,11 +88,14 @@ export const mannWhitneyUTest = (
 
 	// Calculate z-score for large samples
 	const meanU = (n1 * n2) / 2;
-	const stdU = Math.sqrt((n1 * n2 * (n1 + n2 + 1)) / 12);
+	const total = n1 + n2;
+	let tieTerm = 0;
+	for (const positions of ranks.values()) tieTerm += positions.length ** 3 - positions.length;
+	const stdU = Math.sqrt(((n1 * n2) / 12) * (total + 1 - tieTerm / (total * (total - 1))));
 	const z = stdU > 0 ? (u - meanU) / stdU : 0;
 
 	// Two-tailed p-value from z-score (approximation)
-	const pValue = 2 * (1 - normalCDF(Math.abs(z)));
+	const pValue = Math.min(1, 2 * standardNormalCDF(-Math.abs(z)));
 
 	return {
 		u,

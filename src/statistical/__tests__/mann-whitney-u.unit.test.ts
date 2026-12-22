@@ -249,3 +249,20 @@ describe("confidenceInterval", () => {
 		assert.ok(result.upper >= mean);
 	});
 });
+
+describe("mannWhitneyUTest ties and tails", () => {
+	it("corrects the variance for tied values", () => {
+		// SciPy: mannwhitneyu([1,2,2,3], [2,3,3,4], use_continuity=False, method="asymptotic")
+		assert.ok(Math.abs(mannWhitneyUTest([1, 2, 2, 3], [2, 3, 3, 4]).pValue - 0.129_155) < 1e-5);
+	});
+
+	it("keeps a far-tail p-value positive", () => {
+		const low = Array.from({ length: 100 }, (_, index) => index);
+		assert.ok(
+			mannWhitneyUTest(
+				low,
+				low.map((v) => v + 1000),
+			).pValue > 0,
+		);
+	});
+});

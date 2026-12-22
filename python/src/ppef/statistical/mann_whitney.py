@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .inference import bootstrap_mean_interval
+from .inference import bootstrap_mean_interval, standard_normal_cdf
 
 
 @dataclass
@@ -85,11 +85,13 @@ def mann_whitney_u_test(sample_a: list[float], sample_b: list[float]) -> MannWhi
 
     # Calculate z-score for large samples
     mean_u = (n1 * n2) / 2
-    std_u = math.sqrt((n1 * n2 * (n1 + n2 + 1)) / 12)
+    total = n1 + n2
+    tie_term = sum(len(p) ** 3 - len(p) for p in ranks.values())
+    std_u = math.sqrt((n1 * n2 / 12) * (total + 1 - tie_term / (total * (total - 1))))
     z = (u - mean_u) / std_u if std_u > 0 else 0
 
     # Two-tailed p-value
-    p_value = 2 * (1 - normal_cdf(abs(z)))
+    p_value = min(1.0, 2 * standard_normal_cdf(-abs(z)))
 
     return MannWhitneyResult(u=u, p_value=p_value, significant=p_value < 0.05)
 
