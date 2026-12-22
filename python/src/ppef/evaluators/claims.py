@@ -65,6 +65,15 @@ def _output(interval: ConfidenceInterval) -> IntervalOutput:
     return IntervalOutput(lower=interval.lower, upper=interval.upper, level=interval.level)
 
 
+def _case_count(runs: list[dict[str, Any]]) -> int:
+    return len({r["run"]["caseId"] for r in runs})
+
+
+def _excluded(count: int) -> int | None:
+    """Cases with runs but no observation; None, and so omitted, when there are none."""
+    return count if count > 0 else None
+
+
 class ClaimsEvaluator:
     """Claims evaluator -- evaluates registered claims against raw results."""
 
@@ -93,6 +102,19 @@ class ClaimsEvaluator:
             if claim.claim_id in identifiers:
                 errors.append(f"Claim[{i}]: duplicate claimId {claim.claim_id}")
             identifiers.add(claim.claim_id)
+            if isinstance(claim, DocumentedClaim):
+                continue
+            setting_ids = [s.setting_id for s in claim.settings or []]
+            if len(set(setting_ids)) < len(setting_ids):
+                errors.append(f"Claim[{i}]: settingId values must be distinct")
+            selects = any(
+                s.scope_constraints or s.parameter_ranges for s in [claim, *(claim.settings or [])]
+            )
+            if claim.scope != "global" and not selects:
+                warnings.append(
+                    f"Claim[{i}]: scope is {claim.scope} but no scopeConstraints or"
+                    " parameterRanges select runs, so it is decided on all cases"
+                )
 
         return ValidationResult(valid=not errors, errors=errors or None, warnings=warnings or None)
 
@@ -238,9 +260,10 @@ class ClaimsEvaluator:
         if not runs:
             return "pending", ClaimEvidence(n=0), f"No runs of {sut} in scope"
         values = in_case_order(values_by_case(runs, claim.metric))
+        left = _excluded(_case_count(runs) - len(values))
         if not values:
             reason = f"No run of {sut} has a value of {claim.metric}"
-            return "inconclusive", ClaimEvidence(n=0), reason
+            return "inconclusive", ClaimEvidence(n=0, excludedCases=left), reason
         measured = mean(values)
         beyond = (
             measured > claim.threshold
@@ -248,7 +271,8 @@ class ClaimsEvaluator:
             else measured < claim.threshold
         )
         status: ClaimStatus = "satisfied" if beyond else "violated"
-        return status, ClaimEvidence(n=len(values), primaryValue=measured), None
+        evidence = ClaimEvidence(n=len(values), primaryValue=measured, excludedCases=left)
+        return status, evidence, None
 
     def _judge_interval(
         self,
@@ -312,6 +336,14 @@ class ClaimsEvaluator:
             return evidence, comparison.interval
 
         evidence, interval = infer_at(1 - alpha)
+        # Independent samples share no cases, so each side is counted on its own
+        if claim.pairing == "independent" and baseline_runs and baseline_values is not None:
+            cases = _case_count(runs) + _case_count(baseline_runs)
+            used = len(primary_values) + len(baseline_values)
+        else:
+            cases = _case_count([*runs, *(baseline_runs or [])])
+            used = evidence.n
+        evidence.excluded_cases = _excluded(cases - used)
         enough = evidence.n >= minimum
 
         def status_at(candidate: ConfidenceInterval | None) -> ClaimStatus:

@@ -7,6 +7,7 @@ import { strict as assert } from "node:assert";
 
 import { ClaimsEvaluator } from "../../evaluators/claims-evaluator.js";
 import { createMockResult } from "../test-helpers.js";
+import { ClaimsEvaluatorConfigSchema } from "../../cli/evaluator-schemas.js";
 import { Executor } from "../../executor/executor.js";
 import type { CaseDefinition } from "../../types/case.js";
 import type { SutDefinition } from "../../types/sut.js";
@@ -363,5 +364,58 @@ describe("runs made through the executor", () => {
 			parameterRanges: { budget: [5, 20] },
 		});
 		assert.equal(decide([inScope], summary.results)[0].status, "inconclusive");
+	});
+});
+
+describe("misspelt or ambiguous configuration", () => {
+	const results = [...runs("a", high), ...runs("b", low)];
+
+	it("rejects an unknown key of the claims configuration", () => {
+		const parsed = ClaimsEvaluatorConfigSchema.safeParse({
+			claims: [claim()],
+			minObservation: 20,
+		});
+		assert.equal(parsed.success, false);
+	});
+
+	it("accepts $schema in a claims configuration file", () => {
+		const parsed = ClaimsEvaluatorConfigSchema.safeParse({
+			$schema: "ppef.schema.json",
+			claims: [claim()],
+		});
+		assert.equal(parsed.success, true);
+	});
+
+	it("rejects a repeated settingId", () => {
+		const validation = evaluator.validateConfig({
+			claims: [claim({ settings: [{ settingId: "s" }, { settingId: "s" }] })],
+		});
+		assert.equal(validation.valid, false);
+	});
+
+	it("warns when a narrower scope selects no runs apart from others", () => {
+		for (const scope of ["caseClass", "parameterRange", "localStructure"] as const) {
+			const validation = evaluator.validateConfig({ claims: [claim({ scope })] });
+			assert.match((validation.warnings ?? []).join(), /all cases/);
+		}
+		const selected = evaluator.validateConfig({
+			claims: [claim({ scope: "caseClass", scopeConstraints: { caseClass: "large" } })],
+		});
+		assert.equal(selected.warnings, undefined);
+	});
+
+	it("counts the cases left out of a comparison", () => {
+		const [outcome] = decide([claim()], [...results, ...runs("a", [...high, 1, 2]).slice(6)]);
+		assert.equal(outcome.evidence?.n, 6);
+		assert.equal(outcome.evidence.excludedCases, 2);
+		assert.equal(decide([claim()], results)[0].evidence?.excludedCases, undefined);
+	});
+
+	it("gives no effect size for independent samples that do not vary", () => {
+		const [outcome] = decide(
+			[claim({ pairing: "independent", pairingRationale: "disjoint cases" })],
+			[...runs("a", [1, 1, 1, 1, 1]), ...runs("b", [0, 0, 0, 0, 0])],
+		);
+		assert.equal(outcome.evidence?.effectSize, undefined);
 	});
 });

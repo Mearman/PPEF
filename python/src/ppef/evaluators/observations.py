@@ -13,7 +13,7 @@ def metric_value(result: dict[str, Any], metric: str) -> float | None:
     """A finite metric value from the top-level metrics, then ``metrics.numeric``."""
     metrics: dict[str, Any] = result.get("metrics", {})
     value: Any = metrics.get(metric)
-    if not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         value = metrics.get("numeric", {}).get(metric)
     if value is None or not math.isfinite(value):
         return None
@@ -29,13 +29,21 @@ def in_scope(
     run: dict[str, Any] = result["run"]
     config: dict[str, Any] = run.get("config") or {}
     for key, allowed in constraints.items():
-        actual = run.get("caseClass") if key == "caseClass" else config.get(key)
+        source = run if key == "caseClass" else config
         options = cast("list[Any]", allowed if isinstance(allowed, list) else [allowed])
-        if actual is None or actual not in options:
+        # bool is an int in Python; a flag must not match the number 1
+        if key not in source or not any(
+            source[key] == option and isinstance(source[key], bool) == isinstance(option, bool)
+            for option in options
+        ):
             return False
     for key, (minimum, maximum) in ranges.items():
         actual = config.get(key)
-        if not isinstance(actual, (int, float)) or actual < minimum or actual > maximum:
+        if (
+            isinstance(actual, bool)
+            or not isinstance(actual, (int, float))
+            or not minimum <= actual <= maximum
+        ):
             return False
     return True
 

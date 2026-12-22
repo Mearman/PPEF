@@ -173,6 +173,7 @@ export type EvaluationClaimSchema = z.infer<typeof EvaluationClaimSchema>;
  * Claims evaluator configuration.
  */
 export const ClaimsEvaluatorConfigSchema = EvaluatorConfigBase.extend({
+	$schema: z.string().optional().describe("JSON schema of the file, for editors"),
 	claims: z.array(EvaluationClaimSchema).min(1).describe("Claims to evaluate"),
 	significanceLevel: significanceLevel.optional().describe("Primary level (default: 0.05)"),
 	secondarySignificanceLevel: significanceLevel.optional().describe("Stricter level, reported"),
@@ -184,10 +185,13 @@ export const ClaimsEvaluatorConfigSchema = EvaluatorConfigBase.extend({
 		.min(5)
 		.optional()
 		.describe("Fewest observations that decide an interval claim (default: 5)"),
-}).meta({
-	title: "ClaimsEvaluatorConfig",
-	description: "Configuration for the claims evaluator",
-});
+})
+	// A misspelt setting must not silently fall back to its default
+	.strict()
+	.meta({
+		title: "ClaimsEvaluatorConfig",
+		description: "Configuration for the claims evaluator",
+	});
 export type ClaimsEvaluatorConfigSchema = z.infer<typeof ClaimsEvaluatorConfigSchema>;
 
 // ============================================================================

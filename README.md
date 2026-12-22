@@ -239,7 +239,7 @@ Other forms:
 - **Over settings** (`"settings": [{ "settingId": "...", "sut": "...", "parameterRanges": {} }]`): `satisfied` only if every setting is, `violated` only if every setting is, `pending` while any is, and otherwise `inconclusive`, with `tallies`.
 - **Independent samples** (`"pairing": "independent"` with a `pairingRationale`): Mann-Whitney U, and the interval of the difference of means with each sample resampled on its own.
 
-`scopeConstraints` matches the case class (`caseClass`) or run configuration keys, and `parameterRanges` selects inclusive ranges of configuration values. `secondarySignificanceLevel` adds the outcome at a stricter level. The config also takes `iterations`, `seed` and `minObservations` (at least five).
+`scopeConstraints` matches the case class (`caseClass`) or run configuration keys, and `parameterRanges` selects inclusive ranges of configuration values. `secondarySignificanceLevel` adds the outcome at a stricter level. The config also takes `iterations`, `seed` and `minObservations` (at least five). An unknown key in a claims configuration is an error. `evidence.excludedCases` counts the cases that had runs but gave no observation (every run of one side failed, or the metric is missing), so a comparison over the survivors is visible as one.
 
 Claims listed under `evaluators` in an experiment config are validated before any run and evaluated when `ppef run` finishes.
 

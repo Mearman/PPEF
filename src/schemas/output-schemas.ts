@@ -354,6 +354,7 @@ export const ClaimStatusSchema = z
 export const ClaimEvidenceSchema = z
 	.object({
 		n: z.number().int().describe("Number of observations"),
+		excludedCases: z.number().int().optional().describe("Cases with runs but no observation"),
 		primaryValue: z.number().optional().describe("Mean SUT value"),
 		baselineValue: z.number().optional().describe("Mean baseline value"),
 		delta: z.number().optional().describe("primaryValue - baselineValue"),
