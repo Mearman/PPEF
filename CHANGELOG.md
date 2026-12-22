@@ -1,3 +1,10 @@
+## [2.0.1](https://github.com/Mearman/ppef/compare/v2.0.0...v2.0.1) (2026-12-22)
+
+### Bug Fixes
+
+* **package:** add the licence file and field ([226dd84](https://github.com/Mearman/ppef/commit/226dd844f6d572faf0e7618f1a176eaecfd37f30))
+* **package:** leave compiled tests out of the published package ([e4faaa4](https://github.com/Mearman/ppef/commit/e4faaa4b41e1ea857ebb16305ea2e1f621431817))
+
 ## [2.0.0](https://github.com/Mearman/ppef/compare/v1.6.4...v2.0.0) (2026-12-22)
 
 ### ⚠ BREAKING CHANGES
