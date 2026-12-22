@@ -65,6 +65,9 @@ class _SutRegistration(Protocol):
     @property
     def role(self) -> SutRole: ...
 
+    @property
+    def config(self) -> dict[str, Any]: ...
+
 
 class CaseDefinition(Protocol):
     """Protocol for a case definition."""

@@ -517,7 +517,7 @@ class LaTeXRenderer:
             if claim.get("pairing") == "independent":
                 caption += (
                     f" {escape_latex(claim.get('claimId', ''))} is unpaired:"
-                    f" {escape_latex(claim.get('pairing_rationale') or claim.get('pairingRationale', ''))}."
+                    f" {escape_latex(claim.get('pairingRationale', ''))}."
                 )
 
         content = (
