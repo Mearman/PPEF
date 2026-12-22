@@ -252,10 +252,12 @@ function mannWhitneyUTest(sampleA, sampleB):
     u  = min(u1, u2)
 
     meanU = n1*n2 / 2
-    stdU  = sqrt(n1*n2*(n1+n2+1) / 12)
+    N     = n1 + n2
+    T     = sum(t^3 - t for each group of t tied values)
+    stdU  = sqrt(n1*n2/12 * (N + 1 - T / (N*(N-1))))
     z     = stdU > 0 ? (u - meanU) / stdU : 0
 
-    pValue = 2 * (1 - normalCDF(|z|))
+    pValue = min(1, 2 * CDF(-|z|))    // CDF to double precision, as in 5.6
     significant = pValue < 0.05
 
     return { u, pValue, significant }
