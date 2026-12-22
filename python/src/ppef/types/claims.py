@@ -108,6 +108,7 @@ class ClaimEvidence(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     n: int
+    excluded_cases: int | None = Field(default=None, alias="excludedCases")
     primary_value: float | None = Field(default=None, alias="primaryValue")
     baseline_value: float | None = Field(default=None, alias="baselineValue")
     delta: float | None = None

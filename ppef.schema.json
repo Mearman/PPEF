@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ppef.dev/schemas/v1.6.4/ppef.schema.json",
+  "$id": "https://ppef.dev/schemas/v2.0.1/ppef.schema.json",
   "title": "ExperimentConfig",
   "description": "PPEF experiment configuration",
   "type": "object",
@@ -1206,6 +1206,12 @@
                     "description": "Cohen's d_z, or d when independent",
                     "type": "number"
                   },
+                  "excludedCases": {
+                    "description": "Cases with runs but no observation",
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 2147483647
+                  },
                   "interval": {
                     "description": "Bias-corrected bootstrap interval",
                     "type": "object",
@@ -1346,6 +1352,12 @@
                         "effectSize": {
                           "description": "Cohen's d_z, or d when independent",
                           "type": "number"
+                        },
+                        "excludedCases": {
+                          "description": "Cases with runs but no observation",
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 2147483647
                         },
                         "interval": {
                           "description": "Bias-corrected bootstrap interval",
@@ -1592,6 +1604,10 @@
       "description": "Configuration for the claims evaluator",
       "type": "object",
       "properties": {
+        "$schema": {
+          "description": "JSON schema of the file, for editors",
+          "type": "string"
+        },
         "claims": {
           "description": "Claims to evaluate",
           "type": "array",

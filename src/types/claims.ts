@@ -165,6 +165,9 @@ export interface ClaimEvidence {
 	/** Number of observations: paired cases, or cases of the SUT for an absolute or point claim (the smaller sample when independent) */
 	n: number;
 
+	/** Cases in scope that have runs but give no observation: no value of the metric, or no pair */
+	excludedCases?: number;
+
 	/** Mean SUT value over the observations */
 	primaryValue?: number;
 

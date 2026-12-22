@@ -27,6 +27,8 @@ export interface Comparison {
 	effectSize?: number;
 }
 
+const isConstant = (values: readonly number[]): boolean => values.every((v) => v === values[0]);
+
 /**
  * Compare two SUTs' per-case values.
  *
@@ -55,7 +57,11 @@ export const compareObservations = (
 			baselineValue: mean(b),
 			interval: bootstrapIndependentDifferenceInterval(a, b, options),
 			pValue: mannWhitneyUTest(a, b).pValue,
-			effectSize: n > 1 ? cohensD(a, b) * Math.sign(mean(a) - mean(b)) : undefined,
+			// With no variation in either sample the standardised difference is undefined, not zero
+			effectSize:
+				n > 1 && !(isConstant(a) && isConstant(b))
+					? cohensD(a, b) * Math.sign(mean(a) - mean(b))
+					: undefined,
 		};
 	}
 

@@ -40,6 +40,10 @@ class EvaluationSummary(BaseModel):
 
 # Claims evaluator config
 class ClaimsEvaluatorConfig(EvaluatorConfig):
+    # A misspelt setting must not silently fall back to its default
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    schema_uri: str | None = Field(default=None, alias="$schema")
     claims: list[EvaluationClaim]
     significance_level: float | None = Field(default=None, alias="significanceLevel", gt=0, lt=1)
     secondary_significance_level: float | None = Field(

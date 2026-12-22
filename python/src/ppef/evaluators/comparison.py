@@ -53,7 +53,8 @@ def compare_observations(
             mean(b),
             bootstrap_independent_difference_interval(a, b, level, iterations, seed),
             mann_whitney_u_test(a, b).p_value,
-            cohens_d(a, b) * sign if n > 1 else None,
+            # With no variation in either sample the standardised difference is undefined
+            cohens_d(a, b) * sign if n > 1 and len(set(a)) + len(set(b)) > 2 else None,
         )
 
     shared = [case_id for case_id in primary if case_id in baseline]

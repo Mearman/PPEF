@@ -64,6 +64,12 @@ const intervalStatus = (
 
 const isLevel = (value: number): boolean => value > 0 && value < 1;
 
+const caseCount = (runs: EvaluationResult[]): number => new Set(runs.map((r) => r.run.caseId)).size;
+
+/** The evidence field recording cases that have runs but no observation, omitted when there are none. */
+const excluded = (count: number): { excludedCases?: number } =>
+	count > 0 ? { excludedCases: count } : {};
+
 /**
  * Claims evaluator - evaluates registered claims against raw results.
  */
@@ -110,6 +116,7 @@ export class ClaimsEvaluator
 		const identifiers = new Set<string>();
 		for (const [index, claim] of config.claims.entries()) {
 			errors.push(...this.validateClaim(claim, index));
+			warnings.push(...this.unselectedScope(claim, index));
 			if (identifiers.has(claim.claimId)) {
 				errors.push(`Claim[${String(index)}]: duplicate claimId ${claim.claimId}`);
 			}
@@ -121,6 +128,25 @@ export class ClaimsEvaluator
 			errors: errors.length > 0 ? errors : undefined,
 			warnings: warnings.length > 0 ? warnings : undefined,
 		};
+	}
+
+	/**
+	 * Warn of a claim whose scope is narrower than global while nothing selects its runs.
+	 *
+	 * @param claim - Claim to check
+	 * @param index - Index in claims array (for the message)
+	 * @returns At most one warning
+	 */
+	private unselectedScope(claim: EvaluationClaim, index: number): string[] {
+		if (claim.kind === "documented" || claim.scope === "global") return [];
+		const selects = [claim, ...(claim.settings ?? [])].some(
+			(selection) => selection.scopeConstraints ?? selection.parameterRanges,
+		);
+		return selects
+			? []
+			: [
+					`Claim[${String(index)}]: scope is ${claim.scope} but no scopeConstraints or parameterRanges select runs, so it is decided on all cases`,
+				];
 	}
 
 	/**
@@ -156,6 +182,10 @@ export class ClaimsEvaluator
 		}
 		if (claim.settings?.length === 0) {
 			errors.push(`${prefix}: settings must not be empty`);
+		}
+		const settingIds = claim.settings?.map((setting) => setting.settingId) ?? [];
+		if (new Set(settingIds).size < settingIds.length) {
+			errors.push(`${prefix}: settingId values must be distinct`);
 		}
 		if (claim.kind === "point") return errors;
 
@@ -288,10 +318,11 @@ export class ClaimsEvaluator
 			return { status: "pending", evidence: { n: 0 }, reason: `No runs of ${sut} in scope` };
 		}
 		const values = inCaseOrder(valuesByCase(runs, claim.metric));
+		const left = excluded(caseCount(runs) - values.length);
 		if (values.length === 0) {
 			return {
 				status: "inconclusive",
-				evidence: { n: 0 },
+				evidence: { n: 0, ...left },
 				reason: `No run of ${sut} has a value of ${claim.metric}`,
 			};
 		}
@@ -300,7 +331,7 @@ export class ClaimsEvaluator
 			claim.direction === "greater" ? measured > claim.threshold : measured < claim.threshold;
 		return {
 			status: beyond ? "satisfied" : "violated",
-			evidence: { n: values.length, primaryValue: measured },
+			evidence: { n: values.length, primaryValue: measured, ...left },
 		};
 	}
 
@@ -367,6 +398,16 @@ export class ClaimsEvaluator
 		};
 
 		const { evidence, interval } = inferAt(1 - alpha);
+		// Independent samples share no cases, so each side is counted on its own
+		const cases =
+			claim.pairing === "independent" && baselineRuns
+				? caseCount(runs) + caseCount(baselineRuns)
+				: caseCount([...runs, ...(baselineRuns ?? [])]);
+		const used =
+			claim.pairing === "independent" && baselineValues
+				? primaryValues.size + baselineValues.size
+				: evidence.n;
+		Object.assign(evidence, excluded(cases - used));
 		const enough = evidence.n >= minimum;
 		const statusAt = (candidate: ConfidenceInterval | undefined): ClaimStatus =>
 			enough && candidate ? intervalStatus(candidate, threshold, claim.direction) : "inconclusive";
