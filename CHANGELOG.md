@@ -1,3 +1,12 @@
+## [2.0.2](https://github.com/Mearman/ppef/compare/v2.0.1...v2.0.2) (2026-12-22)
+
+### Bug Fixes
+
+* **aggregation:** compare only the metrics the baseline has ([613f6e2](https://github.com/Mearman/ppef/commit/613f6e2b6bc23cde46d6a4eccf6f05a65c68b8d7))
+* **claims:** report excluded cases and reject ambiguous configurations ([26df5f0](https://github.com/Mearman/ppef/commit/26df5f0bc7fcf821acf34f5462fe99cb6da7e696))
+* **executor:** keep at least one concurrent io slot ([a5d4ac2](https://github.com/Mearman/ppef/commit/a5d4ac212f5b8a3d3a061253c0b6189248f27a22))
+* **statistical:** correct the rank sum test for ties and far tails ([f528189](https://github.com/Mearman/ppef/commit/f528189b14b2d65f090265590545de4682003927))
+
 ## [2.0.1](https://github.com/Mearman/ppef/compare/v2.0.0...v2.0.1) (2026-12-22)
 
 ### Bug Fixes
