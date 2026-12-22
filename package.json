@@ -7,7 +7,7 @@
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "ppef": "./bin/ppef.mjs"
+    "ppef": "bin/ppef.mjs"
   },
   "exports": {
     ".": {
@@ -94,7 +94,8 @@
   },
   "files": [
     "dist",
-    "ppef.schema.json"
+    "ppef.schema.json",
+    "!dist/**/__tests__"
   ],
   "sideEffects": false,
   "engines": {
