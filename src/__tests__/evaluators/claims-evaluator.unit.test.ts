@@ -7,6 +7,9 @@ import { strict as assert } from "node:assert";
 
 import { ClaimsEvaluator } from "../../evaluators/claims-evaluator.js";
 import { createMockResult } from "../test-helpers.js";
+import { Executor } from "../../executor/executor.js";
+import type { CaseDefinition } from "../../types/case.js";
+import type { SutDefinition } from "../../types/sut.js";
 import type {
 	ClaimEvaluation,
 	DocumentedClaim,
@@ -309,5 +312,56 @@ describe("configuration and summary", () => {
 		assert.equal(output.data.summary.satisfied, 1);
 		assert.equal(output.data.summary.pending, 1);
 		assert.equal(evaluator.summarize(output).additional?.pending, 1);
+	});
+});
+
+describe("runs made through the executor", () => {
+	const sut = (id: string, fails: boolean): SutDefinition<unknown, number> => ({
+		registration: {
+			id,
+			name: id,
+			version: "1.0.0",
+			role: "primary",
+			config: { budget: 10 },
+			tags: [],
+		},
+		factory: () => ({
+			id,
+			config: {},
+			run: async () => {
+				if (fails) throw new Error("boom");
+				return 1;
+			},
+		}),
+	});
+	const testCase: CaseDefinition = {
+		case: { caseId: "case-0", inputs: {} },
+		getInput: async () => ({}),
+		getInputs: () => ({}),
+	};
+
+	it("records a failed run, so its claim is inconclusive and not pending", async () => {
+		const executor = new Executor<unknown, unknown, number>({ forceInProcess: true });
+		const summary = await executor.execute(
+			[sut("a", true), sut("b", false)],
+			[testCase],
+			(value) => ({ score: value }),
+		);
+		const [outcome] = decide([claim()], summary.results);
+		assert.equal(outcome.status, "inconclusive");
+		assert.equal(summary.failedRuns, 1);
+	});
+
+	it("records the SUT's configuration, so a claim can be scoped by it", async () => {
+		const executor = new Executor<unknown, unknown, number>({ forceInProcess: true });
+		const summary = await executor.execute([sut("b", false)], [testCase], (value) => ({
+			score: value,
+		}));
+		const inScope = claim({
+			sut: "b",
+			baseline: undefined,
+			parameterRanges: { budget: [5, 20] },
+		});
+		assert.equal(decide([inScope], summary.results)[0].status, "inconclusive");
 	});
 });

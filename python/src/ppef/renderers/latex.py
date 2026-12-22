@@ -512,6 +512,13 @@ class LaTeXRenderer:
             f"Claim evaluation summary. {satisfied} satisfied,"
             f" {violated} violated, {inconclusive} inconclusive, {pending} pending."
         )
+        for evaluation in evaluations:
+            claim = cast("dict[str, Any]", evaluation.get("claim") or {})
+            if claim.get("pairing") == "independent":
+                caption += (
+                    f" {escape_latex(claim.get('claimId', ''))} is unpaired:"
+                    f" {escape_latex(claim.get('pairing_rationale') or claim.get('pairingRationale', ''))}."
+                )
 
         content = (
             "\\begin{table}[htbp]\n"
