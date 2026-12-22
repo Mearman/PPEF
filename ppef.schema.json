@@ -51,60 +51,93 @@
       "items": {
         "title": "EvaluatorEntry",
         "description": "An evaluator configuration entry",
-        "type": "object",
-        "properties": {
-          "config": {
-            "$comment": "Discriminated by sibling 'type' field: claims -> ClaimsEvaluatorConfig, metrics -> MetricsEvaluatorConfig, robustness -> RobustnessEvaluatorConfig, exploratory -> ExploratoryEvaluatorConfig, custom -> CustomEvaluatorConfig",
-            "anyOf": [
-              {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "config": {
                 "$ref": "#/$defs/ClaimsEvaluatorConfig"
               },
-              {
+              "type": {
+                "type": "string",
+                "const": "claims"
+              }
+            },
+            "required": [
+              "config",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "config": {
                 "$ref": "#/$defs/MetricsEvaluatorConfig"
               },
-              {
+              "type": {
+                "type": "string",
+                "const": "metrics"
+              }
+            },
+            "required": [
+              "config",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "config": {
                 "$ref": "#/$defs/RobustnessEvaluatorConfig"
               },
-              {
+              "type": {
+                "type": "string",
+                "const": "robustness"
+              }
+            },
+            "required": [
+              "config",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "config": {
                 "$ref": "#/$defs/ExploratoryEvaluatorConfig"
               },
-              {
-                "$ref": "#/$defs/CustomEvaluatorConfig"
-              }
-            ]
-          },
-          "type": {
-            "description": "Evaluation type",
-            "type": "string",
-            "oneOf": [
-              {
-                "description": "Test explicit hypotheses with statistical significance",
-                "const": "claims"
-              },
-              {
-                "description": "Measure sensitivity under perturbations",
-                "const": "robustness"
-              },
-              {
-                "description": "Evaluate against thresholds, baselines, or target ranges",
-                "const": "metrics"
-              },
-              {
-                "description": "Hypothesis-free analysis: rankings, correlations",
+              "type": {
+                "type": "string",
                 "const": "exploratory"
+              }
+            },
+            "required": [
+              "config",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/CustomEvaluatorConfig"
               },
-              {
-                "description": "User-defined evaluator loaded from a module",
+              "type": {
+                "type": "string",
                 "const": "custom"
               }
-            ]
+            },
+            "required": [
+              "config",
+              "type"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "config",
-          "type"
-        ],
-        "additionalProperties": false
+        ]
       }
     },
     "executor": {

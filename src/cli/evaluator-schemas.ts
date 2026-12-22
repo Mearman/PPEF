@@ -361,16 +361,13 @@ export type CustomEvaluatorConfigSchema = z.infer<typeof CustomEvaluatorConfigSc
  * A single evaluator entry combining type discriminant with config.
  */
 export const EvaluatorEntrySchema = z
-	.object({
-		type: EvaluationTypeSchema,
-		config: z.union([
-			ClaimsEvaluatorConfigSchema,
-			MetricsEvaluatorConfigSchema,
-			RobustnessEvaluatorConfigSchema,
-			ExploratoryEvaluatorConfigSchema,
-			CustomEvaluatorConfigSchema,
-		]),
-	})
+	.discriminatedUnion("type", [
+		z.object({ type: z.literal("claims"), config: ClaimsEvaluatorConfigSchema }),
+		z.object({ type: z.literal("metrics"), config: MetricsEvaluatorConfigSchema }),
+		z.object({ type: z.literal("robustness"), config: RobustnessEvaluatorConfigSchema }),
+		z.object({ type: z.literal("exploratory"), config: ExploratoryEvaluatorConfigSchema }),
+		z.object({ type: z.literal("custom"), config: CustomEvaluatorConfigSchema }),
+	])
 	.meta({
 		title: "EvaluatorEntry",
 		description: "An evaluator configuration entry",
