@@ -162,7 +162,7 @@ const DocumentedClaimSchema = z.strictObject({
  * A single evaluation claim (hypothesis). Unknown keys are rejected, so that a misspelt or unsupported field cannot silently change an outcome.
  */
 export const EvaluationClaimSchema = z
-	.union([IntervalClaimSchema, PointClaimSchema, DocumentedClaimSchema])
+	.discriminatedUnion("kind", [IntervalClaimSchema, PointClaimSchema, DocumentedClaimSchema])
 	.meta({
 		title: "EvaluationClaim",
 		description: "An evaluation claim (hypothesis)",
