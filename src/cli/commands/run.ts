@@ -21,7 +21,13 @@ import type {
 import type { CliOptions } from "../types.js";
 import { loadAndValidateConfig } from "../config-loader.js";
 import { loadCaseDefinition, loadMetricsExtractor, loadSutFactory } from "../module-loader.js";
-import { generateOutputFilename, writeAggregates, writeResults } from "../output-writer.js";
+import {
+	generateOutputFilename,
+	writeAggregates,
+	writeEvaluation,
+	writeResults,
+} from "../output-writer.js";
+import { prepareEvaluator } from "../evaluator-runner.js";
 import { coerce } from "../type-utils.js";
 
 /**
@@ -151,6 +157,17 @@ export async function executeRun(
 		logger.info(`Experiment: ${config.experiment.name}`);
 		if (config.experiment.description) {
 			logger.info(`Description: ${config.experiment.description}`);
+		}
+
+		// Validate the declared claims and criteria before anything runs, so that they are fixed in advance of their data
+		const evaluators = (config.evaluators ?? []).map((entry) => ({
+			type: entry.type,
+			prepared: prepareEvaluator(entry.type, entry.config),
+		}));
+		for (const { prepared } of evaluators) {
+			for (const warning of prepared.warnings) {
+				logger.warn(warning);
+			}
 		}
 
 		// Apply CLI overrides — build a mutable record and merge typed fields
@@ -355,6 +372,28 @@ export async function executeRun(
 			}
 		}
 
+		if (evaluators.length > 0) {
+			logger.subheader("Evaluating...");
+			const input = {
+				aggregates: aggregator.aggregateResults(summary.results, {
+					groupByCaseClass: true,
+					computeComparisons: true,
+				}),
+				rawResults: summary.results,
+				source: resultsPath,
+			};
+			for (const [index, { type, prepared }] of evaluators.entries()) {
+				const { output } = prepared.run(input);
+				const filename = outputWriter.generateOutputFilename(
+					config.experiment.name,
+					`evaluation-${type}-${String(index + 1)}`,
+				);
+				const evaluationPath = `${outputPath}/${filename}`;
+				await outputWriter.writeEvaluation(output, evaluationPath, format);
+				logger.info(`Evaluation written to: ${evaluationPath}`);
+			}
+		}
+
 		logger.info("");
 		logger.info("Experiment completed successfully!");
 	} catch (error) {
@@ -400,7 +439,7 @@ async function createRunDependencies(
 			return coerce<IExecutor>(executorInstance);
 		},
 		aggregator: { aggregateResults, createAggregationOutput },
-		outputWriter: { generateOutputFilename, writeResults, writeAggregates },
+		outputWriter: { generateOutputFilename, writeResults, writeAggregates, writeEvaluation },
 		processExit: (code: number) => process.exit(code),
 	};
 }

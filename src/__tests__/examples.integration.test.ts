@@ -89,6 +89,16 @@ async function findAggregatesPath(outputDir: string): Promise<string> {
 }
 
 /**
+ * Find the raw results file in an output directory, which claims and comparisons are decided from.
+ */
+async function findResultsPath(outputDir: string): Promise<string> {
+	const files = await readdir(outputDir);
+	const resultsFiles = files.filter((f) => f.includes("-results-"));
+	assert.ok(resultsFiles.length > 0, "Expected results file");
+	return join(outputDir, resultsFiles[0]);
+}
+
+/**
  * Run an evaluator against aggregates and return the parsed output.
  */
 async function runEvaluator(
@@ -230,6 +240,7 @@ describe("Example Integration Tests", () => {
 	describe("two-sut evaluation pipeline", () => {
 		let twoSutOutputDir: string;
 		let twoSutAggregatesPath: string;
+		let twoSutResultsPath: string;
 
 		it("runs two-SUT experiment end-to-end", async () => {
 			twoSutOutputDir = join(tempDir, "two-sut-results");
@@ -269,6 +280,7 @@ describe("Example Integration Tests", () => {
 			const aggregatesFiles = files.filter((f) => f.includes("aggregates"));
 			assert.ok(aggregatesFiles.length > 0, "Expected aggregates file");
 			twoSutAggregatesPath = join(twoSutOutputDir, aggregatesFiles[0]);
+			twoSutResultsPath = await findResultsPath(twoSutOutputDir);
 
 			// Verify aggregates structure
 			const aggContent = JSON.parse(await readFile(twoSutAggregatesPath, "utf-8"));
@@ -277,7 +289,7 @@ describe("Example Integration Tests", () => {
 		});
 
 		it("evaluates claims on two-SUT results", async () => {
-			assert.ok(twoSutAggregatesPath, "Aggregates path must be set by previous test");
+			assert.ok(twoSutResultsPath, "Aggregates path must be set by previous test");
 
 			const claimsConfig = join(EXAMPLES_DIR, "string-length", "eval-claims.json");
 			const claimsOutput = join(tempDir, "claims-output.json");
@@ -287,7 +299,7 @@ describe("Example Integration Tests", () => {
 				[
 					BIN_PATH,
 					"evaluate",
-					twoSutAggregatesPath,
+					twoSutResultsPath,
 					"-t",
 					"claims",
 					"-c",
@@ -309,7 +321,7 @@ describe("Example Integration Tests", () => {
 		});
 
 		it("evaluates exploratory analysis on two-SUT results", async () => {
-			assert.ok(twoSutAggregatesPath, "Aggregates path must be set by previous test");
+			assert.ok(twoSutResultsPath, "Aggregates path must be set by previous test");
 
 			const exploratoryConfig = join(EXAMPLES_DIR, "string-length", "eval-exploratory.json");
 			const exploratoryOutput = join(tempDir, "exploratory-output.json");
@@ -319,7 +331,7 @@ describe("Example Integration Tests", () => {
 				[
 					BIN_PATH,
 					"evaluate",
-					twoSutAggregatesPath,
+					twoSutResultsPath,
 					"-t",
 					"exploratory",
 					"-c",
@@ -381,6 +393,7 @@ describe("Example Integration Tests", () => {
 	describe("sorting-algorithms example", () => {
 		let sortingOutputDir: string;
 		let sortingAggregatesPath: string;
+		let sortingResultsPath: string;
 		let sortingTempDir: string;
 
 		it("runs end-to-end and produces results", async () => {
@@ -412,16 +425,17 @@ describe("Example Integration Tests", () => {
 
 			// Find aggregates
 			sortingAggregatesPath = await findAggregatesPath(sortingOutputDir);
+			sortingResultsPath = await findResultsPath(sortingOutputDir);
 			const aggContent = JSON.parse(await readFile(sortingAggregatesPath, "utf-8"));
 			assert.ok(Array.isArray(aggContent.aggregates), "Expected aggregates array");
 			assert.ok(aggContent.aggregates.length >= 4, "Expected at least 4 SUT aggregates");
 		});
 
 		it("evaluates claims", async () => {
-			assert.ok(sortingAggregatesPath, "Aggregates path must be set by previous test");
+			assert.ok(sortingResultsPath, "Aggregates path must be set by previous test");
 
 			const output = await runEvaluator(
-				sortingAggregatesPath,
+				sortingResultsPath,
 				"claims",
 				join(EXAMPLES_DIR, "sorting-algorithms", "eval-claims.json"),
 				join(tempDir, "sorting-claims-output.json"),
@@ -446,10 +460,10 @@ describe("Example Integration Tests", () => {
 		});
 
 		it("evaluates exploratory analysis", async () => {
-			assert.ok(sortingAggregatesPath, "Aggregates path must be set by previous test");
+			assert.ok(sortingResultsPath, "Aggregates path must be set by previous test");
 
 			const output = await runEvaluator(
-				sortingAggregatesPath,
+				sortingResultsPath,
 				"exploratory",
 				join(EXAMPLES_DIR, "sorting-algorithms", "eval-exploratory.json"),
 				join(tempDir, "sorting-exploratory-output.json"),
@@ -466,6 +480,7 @@ describe("Example Integration Tests", () => {
 	describe("search-algorithms example", () => {
 		let searchOutputDir: string;
 		let searchAggregatesPath: string;
+		let searchResultsPath: string;
 		let searchTempDir: string;
 
 		it("runs end-to-end and produces results", async () => {
@@ -497,16 +512,17 @@ describe("Example Integration Tests", () => {
 
 			// Find aggregates
 			searchAggregatesPath = await findAggregatesPath(searchOutputDir);
+			searchResultsPath = await findResultsPath(searchOutputDir);
 			const aggContent = JSON.parse(await readFile(searchAggregatesPath, "utf-8"));
 			assert.ok(Array.isArray(aggContent.aggregates), "Expected aggregates array");
 			assert.ok(aggContent.aggregates.length >= 4, "Expected at least 4 SUT aggregates");
 		});
 
 		it("evaluates claims", async () => {
-			assert.ok(searchAggregatesPath, "Aggregates path must be set by previous test");
+			assert.ok(searchResultsPath, "Aggregates path must be set by previous test");
 
 			const output = await runEvaluator(
-				searchAggregatesPath,
+				searchResultsPath,
 				"claims",
 				join(EXAMPLES_DIR, "search-algorithms", "eval-claims.json"),
 				join(tempDir, "search-claims-output.json"),
@@ -531,10 +547,10 @@ describe("Example Integration Tests", () => {
 		});
 
 		it("evaluates exploratory analysis", async () => {
-			assert.ok(searchAggregatesPath, "Aggregates path must be set by previous test");
+			assert.ok(searchResultsPath, "Aggregates path must be set by previous test");
 
 			const output = await runEvaluator(
-				searchAggregatesPath,
+				searchResultsPath,
 				"exploratory",
 				join(EXAMPLES_DIR, "search-algorithms", "eval-exploratory.json"),
 				join(tempDir, "search-exploratory-output.json"),

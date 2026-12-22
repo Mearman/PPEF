@@ -104,7 +104,6 @@ describe("ClaimsEvaluatorConfigSchema", () => {
 					threshold: 0.1,
 					scopeConstraints: { caseClass: "scale-free" },
 					significanceLevel: 0.01,
-					minEffectSize: 0.5,
 					tags: ["performance"],
 					citation: "Author et al. 2024",
 				},
@@ -112,6 +111,21 @@ describe("ClaimsEvaluatorConfigSchema", () => {
 		};
 		const result = ClaimsEvaluatorConfigSchema.safeParse(input);
 		assert.ok(result.success, `Expected success, got: ${JSON.stringify(result.error?.issues)}`);
+	});
+
+	it("rejects a field it does not know, so that it cannot silently change an outcome", () => {
+		const claim = {
+			claimId: "C001",
+			description: "test",
+			sut: "a",
+			metric: "m",
+			direction: "greater",
+			scope: "global",
+		};
+		for (const extra of [{ minEffectSize: 0.5 }, { direction: "equal" }]) {
+			const result = ClaimsEvaluatorConfigSchema.safeParse({ claims: [{ ...claim, ...extra }] });
+			assert.ok(!result.success);
+		}
 	});
 });
 

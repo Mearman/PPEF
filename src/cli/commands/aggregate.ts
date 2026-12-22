@@ -10,7 +10,7 @@ import type { Command } from "commander";
 
 import { aggregateResults, createAggregationOutput } from "../../aggregation/index.js";
 import type { IAggregator, ICommandLogger, IFileSystem, IOutputWriter } from "../command-deps.js";
-import { writeAggregates } from "../output-writer.js";
+import { writeAggregates, writeEvaluation } from "../output-writer.js";
 import { toBufferEncoding } from "../type-utils.js";
 import type { EvaluationResult } from "../../types/result.js";
 
@@ -174,6 +174,7 @@ export function registerAggregateCommand(program: Command): void {
 					writeAggregates,
 					generateOutputFilename: () => "",
 					writeResults: () => Promise.resolve(),
+					writeEvaluation,
 				},
 				processExit: (code: number) => process.exit(code),
 			};

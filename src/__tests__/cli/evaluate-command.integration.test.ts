@@ -11,7 +11,7 @@ import { strict as assert } from "node:assert";
 import type { ICommandLogger, IFileSystem } from "../../cli/command-deps.js";
 import { executeEvaluate } from "../../cli/commands/evaluate.js";
 import type { AggregatedResult } from "../../types/aggregate.js";
-import { createMockAggregate, createMockSummaryStats } from "../test-helpers.js";
+import { createMockAggregate, createMockResult, createMockSummaryStats } from "../test-helpers.js";
 
 /**
  * Test helpers
@@ -28,6 +28,24 @@ function createMockAggregatesFile(): string {
 	];
 
 	return JSON.stringify({ aggregates }, null, 2);
+}
+
+function createMockResultsFile(): string {
+	const results = (["primary-sut", "baseline-sut"] as const).flatMap((sut, offset) =>
+		[1, 2, 3, 4, 5].map((index) =>
+			createMockResult({
+				run: {
+					runId: `${sut}-${String(index)}`,
+					sut,
+					sutRole: offset === 0 ? "primary" : "baseline",
+					caseId: `case-${String(index)}`,
+				},
+				metrics: { numeric: { accuracy: 0.8 + index / 100 - offset / 10 } },
+			}),
+		),
+	);
+
+	return JSON.stringify({ results });
 }
 
 function createMockClaimsConfig(): string {
@@ -154,7 +172,7 @@ describe("evaluate command - integration tests", () => {
 			const aggregatesFile = "/mock/aggregates.json";
 			const configFile = "/mock/config.json";
 			const mockFS = new MockFS({
-				[aggregatesFile]: createMockAggregatesFile(),
+				[aggregatesFile]: createMockResultsFile(),
 				[configFile]: createMockClaimsConfig(),
 			});
 			const mockLogger = new SpyLogger();
@@ -191,7 +209,7 @@ describe("evaluate command - integration tests", () => {
 			const aggregatesFile = "/mock/aggregates.json";
 			const configFile = "/mock/config.json";
 			const mockFS = new MockFS({
-				[aggregatesFile]: createMockAggregatesFile(),
+				[aggregatesFile]: createMockResultsFile(),
 				[configFile]: createMockClaimsConfig(),
 			});
 			const mockLogger = new SpyLogger();
@@ -364,7 +382,7 @@ describe("evaluate command - integration tests", () => {
 			const aggregatesFile = "/mock/aggregates.json";
 			const configFile = "/mock/config.json";
 			const mockFS = new MockFS({
-				[aggregatesFile]: createMockAggregatesFile(),
+				[aggregatesFile]: createMockResultsFile(),
 				[configFile]: JSON.stringify({ metrics: ["accuracy"] }),
 			});
 			const mockLogger = new SpyLogger();
@@ -402,7 +420,7 @@ describe("evaluate command - integration tests", () => {
 			const aggregatesFile = "/mock/aggregates.json";
 			const configFile = "/mock/config.json";
 			const mockFS = new MockFS({
-				[aggregatesFile]: createMockAggregatesFile(),
+				[aggregatesFile]: createMockResultsFile(),
 				[configFile]: JSON.stringify({}),
 			});
 			const mockLogger = new SpyLogger();

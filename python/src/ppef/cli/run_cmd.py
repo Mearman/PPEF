@@ -7,15 +7,18 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import sys
 import time
 from collections.abc import Callable
 from datetime import UTC
+from pathlib import Path
 from typing import Annotated, Any, cast
 
 import typer
 
 from ppef.cli.config_loader import load_and_validate_config
+from ppef.cli.evaluator_runner import prepare_evaluator
 from ppef.cli.module_loader import (
     load_case_definition,
     load_metrics_extractor,
@@ -64,6 +67,12 @@ def run(
         loaded = load_and_validate_config(config_file)
         config = loaded.config
         base_dir = loaded.base_dir
+
+        # Validate declared claims before anything runs, so they are fixed in advance of their data
+        evaluators = [
+            (entry["type"], prepare_evaluator(entry["type"], entry["config"]))
+            for entry in cast("list[dict[str, Any]]", config.get("evaluators") or [])
+        ]
 
         _print(f"Configuration: {loaded.config_path}")
         _print(f"Experiment: {config['experiment']['name']}")
@@ -278,52 +287,9 @@ def run(
         # Aggregate if requested
         if should_aggregate and results:
             _print("\nAggregating results...")
-            from ppef.aggregation.aggregators import compute_summary_stats
+            from ppef.aggregation.aggregators import aggregate_by_sut
 
-            # Group by SUT
-            by_sut: dict[str, list[dict[str, Any]]] = {}
-            for r in results:
-                sut_id = r["run"]["sut"]
-                by_sut.setdefault(sut_id, []).append(r)
-
-            aggregates: list[dict[str, Any]] = []
-            for sut_id, sut_results in by_sut.items():
-                # Collect all metric names
-                metric_names: set[str] = set()
-                for r in sut_results:
-                    metric_names.update(r.get("metrics", {}).get("numeric", {}).keys())
-
-                metrics_summary: dict[str, Any] = {}
-                for metric_name in sorted(metric_names):
-                    values = [
-                        r["metrics"]["numeric"][metric_name]
-                        for r in sut_results
-                        if metric_name in r.get("metrics", {}).get("numeric", {})
-                    ]
-                    if values:
-                        stats = compute_summary_stats(values)
-                        metrics_summary[metric_name] = {
-                            "n": stats.n,
-                            "mean": stats.mean,
-                            "median": stats.median,
-                            "min": stats.min,
-                            "max": stats.max,
-                            "std": stats.std,
-                        }
-
-                sut_role = sut_results[0]["run"].get("sutRole", "primary")
-                aggregates.append(
-                    {
-                        "sut": sut_id,
-                        "sutRole": sut_role,
-                        "group": {
-                            "runCount": len(sut_results),
-                            "caseCount": len({r["run"]["caseId"] for r in sut_results}),
-                        },
-                        "correctness": {},
-                        "metrics": metrics_summary,
-                    }
-                )
+            aggregates = aggregate_by_sut(results)
 
             from datetime import datetime
 
@@ -348,6 +314,22 @@ def run(
                 for metric_name, stats in agg["metrics"].items():
                     std = stats.get("std", 0) or 0
                     _print(f"  {metric_name}: mean={stats['mean']:.2f}, std={std:.2f}")
+
+        if evaluators:
+            from ppef.aggregation.aggregators import aggregate_by_sut
+
+            _print("\nEvaluating...")
+            summaries = aggregate_by_sut(results)
+            for index, (evaluation_type, prepared) in enumerate(evaluators, start=1):
+                evaluation, _ = prepared.run(summaries, results, results_path)
+                name = generate_output_filename(
+                    config["experiment"]["name"], f"evaluation-{evaluation_type}-{index}"
+                )
+                path = Path(output_path) / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                indent = 2 if output_format == "json-pretty" else None
+                path.write_text(json.dumps(evaluation, indent=indent), encoding="utf-8")
+                _print(f"Evaluation written to: {path}")
 
         _print("\nExperiment completed successfully!")
 

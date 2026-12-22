@@ -11,7 +11,7 @@ import math
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 
 @dataclass
@@ -21,6 +21,7 @@ class ClaimStatusDisplay:
     satisfied: str = r"\checkmark"
     violated: str = r"\times"
     inconclusive: str = "?"
+    pending: str = r"\circ"
 
 
 LATEX_CLAIM_STATUS = ClaimStatusDisplay()
@@ -28,6 +29,7 @@ UNICODE_CLAIM_STATUS = ClaimStatusDisplay(
     satisfied="v",
     violated="x",
     inconclusive="?",
+    pending="o",
 )
 
 
@@ -480,13 +482,17 @@ class LaTeXRenderer:
         for evaluation in evaluations:
             claim = evaluation.get("claim", {})
             status = evaluation.get("status", "")
-            evidence = evaluation.get("evidence", {})
+            evidence = cast("dict[str, Any]", evaluation.get("evidence") or {})
 
             symbol = getattr(self.claim_status, status, status)
-            delta = self.format_number(evidence.get("delta", 0), 3)
+            delta = (
+                self.format_number(evidence["delta"], 3)
+                if evidence.get("delta") is not None
+                else "--"
+            )
             p_value = (
-                self.format_number(evidence["pValue"], 4)
-                if evidence.get("pValue") is not None
+                self.format_number(evidence["adjustedPValue"], 4)
+                if evidence.get("adjustedPValue") is not None
                 else "--"
             )
 
@@ -500,9 +506,11 @@ class LaTeXRenderer:
         violated = sum(1 for e in evaluations if e.get("status") == "violated")
         inconclusive = sum(1 for e in evaluations if e.get("status") == "inconclusive")
 
+        pending = sum(1 for e in evaluations if e.get("status") == "pending")
+
         caption = (
             f"Claim evaluation summary. {satisfied} satisfied,"
-            f" {violated} violated, {inconclusive} inconclusive."
+            f" {violated} violated, {inconclusive} inconclusive, {pending} pending."
         )
 
         content = (
@@ -512,7 +520,7 @@ class LaTeXRenderer:
             "  \\label{tab:claim-summary}\n"
             "  \\begin{tabular}{llccc}\n"
             "    \\toprule\n"
-            "    Claim & Description & Status & Delta & p-value \\\\\n"
+            "    Claim & Description & Status & Delta & Adjusted p \\\\\n"
             "    \\midrule\n" + "\n".join(rows) + "\n"
             "    \\bottomrule\n"
             "  \\end{tabular}\n"

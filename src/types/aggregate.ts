@@ -31,7 +31,7 @@ export interface SummaryStats {
 	/** Standard deviation (sample) */
 	std?: number;
 
-	/** 95% confidence interval [lower, upper] */
+	/** 95% bias-corrected bootstrap interval of the mean [lower, upper] */
 	confidence95?: [number, number];
 
 	/** Sum of all values */
@@ -57,13 +57,16 @@ export interface ComparisonMetrics {
 	/** Win rate (% of cases where primary beats baseline) */
 	betterRate?: number;
 
-	/** Mann-Whitney U statistic */
-	uStatistic?: number;
+	/** Metric the test and effect size refer to */
+	testedMetric?: string;
+
+	/** Wilcoxon signed-rank statistic */
+	wStatistic?: number;
 
 	/** Statistical significance (p-value) */
 	pValue?: number;
 
-	/** Effect size (Cohen's d) */
+	/** Effect size (Cohen's d_z of the paired differences) */
 	effectSize?: number;
 }
 

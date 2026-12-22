@@ -47,6 +47,14 @@ export type {
 	ComparisonDirection,
 	EvaluationClaim,
 	ValidityScope,
+	ScopeSelection,
+	ClaimSetting,
+	ClaimBase,
+	MeasuredClaim,
+	IntervalClaim,
+	PointClaim,
+	DocumentedClaim,
+	SettingEvaluation,
 } from "./claims.js";
 
 // Perturbation types

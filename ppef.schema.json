@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ppef.dev/schemas/v1.6.1/ppef.schema.json",
+  "$id": "https://ppef.dev/schemas/v1.6.4/ppef.schema.json",
   "title": "ExperimentConfig",
   "description": "PPEF experiment configuration",
   "type": "object",
@@ -471,7 +471,7 @@
                 }
               },
               "effectSize": {
-                "description": "Effect size (Cohen's d)",
+                "description": "Effect size (Cohen's d_z)",
                 "type": "number"
               },
               "pValue": {
@@ -488,8 +488,12 @@
                   "type": "string"
                 }
               },
-              "uStatistic": {
-                "description": "Mann-Whitney U statistic",
+              "testedMetric": {
+                "description": "Metric the test and effect size refer to",
+                "type": "string"
+              },
+              "wStatistic": {
+                "description": "Wilcoxon signed-rank statistic",
                 "type": "number"
               }
             },
@@ -756,7 +760,7 @@
                       }
                     },
                     "effectSize": {
-                      "description": "Effect size (Cohen's d)",
+                      "description": "Effect size (Cohen's d_z)",
                       "type": "number"
                     },
                     "pValue": {
@@ -773,8 +777,12 @@
                         "type": "string"
                       }
                     },
-                    "uStatistic": {
-                      "description": "Mann-Whitney U statistic",
+                    "testedMetric": {
+                      "description": "Metric the test and effect size refer to",
+                      "type": "string"
+                    },
+                    "wStatistic": {
+                      "description": "Wilcoxon signed-rank statistic",
                       "type": "number"
                     }
                   },
@@ -1075,11 +1083,7 @@
                 "type": "object",
                 "properties": {
                   "baseline": {
-                    "description": "Baseline SUT for comparison",
-                    "type": "string"
-                  },
-                  "citation": {
-                    "description": "Citation/reference for the claim",
+                    "description": "Comparator",
                     "type": "string"
                   },
                   "claimId": {
@@ -1091,30 +1095,24 @@
                     "type": "string"
                   },
                   "direction": {
-                    "description": "Expected direction of difference",
+                    "description": "Asserted direction",
                     "type": "string",
-                    "oneOf": [
-                      {
-                        "description": "Primary SUT metric should be greater than baseline",
-                        "const": "greater"
-                      },
-                      {
-                        "description": "Primary SUT metric should be less than baseline",
-                        "const": "less"
-                      },
-                      {
-                        "description": "Primary SUT metric should be equal to baseline",
-                        "const": "equal"
-                      }
+                    "enum": [
+                      "greater",
+                      "less"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "interval",
+                      "point",
+                      "documented"
                     ]
                   },
                   "metric": {
-                    "description": "Metric being compared",
+                    "description": "Metric being assessed",
                     "type": "string"
-                  },
-                  "minEffectSize": {
-                    "description": "Minimum effect size",
-                    "type": "number"
                   },
                   "scope": {
                     "description": "Scope of claim validity",
@@ -1138,98 +1136,64 @@
                       }
                     ]
                   },
-                  "scopeConstraints": {
-                    "description": "Scope constraints",
-                    "type": "object",
-                    "additionalProperties": {
-                      "anyOf": [
-                        {
-                          "type": [
-                            "string",
-                            "number",
-                            "boolean",
-                            "null"
-                          ]
-                        },
-                        {
-                          "type": "array",
-                          "items": {
-                            "type": [
-                              "string",
-                              "number",
-                              "boolean",
-                              "null"
-                            ]
-                          }
-                        }
-                      ]
-                    },
-                    "propertyNames": {
-                      "type": "string"
-                    }
-                  },
-                  "significanceLevel": {
-                    "description": "Required significance level",
-                    "type": "number"
-                  },
                   "sut": {
-                    "description": "Primary SUT being evaluated",
+                    "description": "SUT being evaluated",
                     "type": "string"
                   },
-                  "tags": {
-                    "description": "Tags for filtering",
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
                   "threshold": {
-                    "description": "Optional threshold for the difference",
+                    "description": "Threshold",
                     "type": "number"
                   }
                 },
                 "required": [
-                  "baseline",
                   "claimId",
                   "description",
-                  "direction",
-                  "metric",
-                  "scope",
-                  "sut"
+                  "scope"
                 ],
-                "additionalProperties": false
+                "additionalProperties": {}
               },
               "evidence": {
                 "title": "ClaimEvidence",
                 "description": "Supporting evidence",
                 "type": "object",
                 "properties": {
+                  "adjustedPValue": {
+                    "description": "Benjamini-Hochberg adjusted p-value",
+                    "type": "number"
+                  },
                   "baselineValue": {
-                    "description": "Baseline SUT metric value",
+                    "description": "Mean baseline value",
                     "type": "number"
                   },
                   "delta": {
-                    "description": "Absolute delta (primary - baseline)",
+                    "description": "primaryValue - baselineValue",
                     "type": "number"
-                  },
-                  "deltaCI95": {
-                    "description": "95% confidence interval for delta",
-                    "type": "array",
-                    "items": false,
-                    "minItems": 2,
-                    "maxItems": 2,
-                    "prefixItems": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "number"
-                      }
-                    ]
                   },
                   "effectSize": {
-                    "description": "Effect size (Cohen's d)",
+                    "description": "Cohen's d_z, or d when independent",
                     "type": "number"
+                  },
+                  "interval": {
+                    "description": "Bias-corrected bootstrap interval",
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "description": "Confidence level",
+                        "type": "number"
+                      },
+                      "lower": {
+                        "type": "number"
+                      },
+                      "upper": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "level",
+                      "lower",
+                      "upper"
+                    ],
+                    "additionalProperties": false
                   },
                   "n": {
                     "description": "Number of observations",
@@ -1238,23 +1202,73 @@
                     "maximum": 2147483647
                   },
                   "primaryValue": {
-                    "description": "Primary SUT metric value",
+                    "description": "Mean SUT value",
                     "type": "number"
                   },
                   "pValue": {
-                    "description": "P-value from statistical test",
+                    "description": "Unadjusted p-value",
                     "type": "number"
                   },
                   "ratio": {
-                    "description": "Ratio (primary / baseline)",
+                    "description": "primaryValue / baselineValue",
                     "type": "number"
+                  },
+                  "secondary": {
+                    "description": "Outcome at the secondary level",
+                    "type": "object",
+                    "properties": {
+                      "interval": {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "description": "Confidence level",
+                            "type": "number"
+                          },
+                          "lower": {
+                            "type": "number"
+                          },
+                          "upper": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "lower",
+                          "upper"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "status": {
+                        "description": "Status of a claim evaluation",
+                        "type": "string",
+                        "enum": [
+                          "satisfied",
+                          "violated",
+                          "inconclusive",
+                          "pending"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "interval",
+                      "status"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "significant": {
+                    "description": "Rejected, with an interval excluding zero",
+                    "type": "boolean"
+                  },
+                  "test": {
+                    "type": "string",
+                    "enum": [
+                      "wilcoxon-signed-rank",
+                      "mann-whitney-u"
+                    ]
                   }
                 },
                 "required": [
-                  "baselineValue",
-                  "delta",
-                  "primaryValue",
-                  "ratio"
+                  "n"
                 ],
                 "additionalProperties": false
               },
@@ -1269,19 +1283,207 @@
                   "type": "string"
                 }
               },
+              "pendingReason": {
+                "description": "Reason for pending status",
+                "type": "string"
+              },
+              "settings": {
+                "description": "Results of each setting",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "evidence": {
+                      "title": "ClaimEvidence",
+                      "description": "Evidence supporting a claim evaluation",
+                      "type": "object",
+                      "properties": {
+                        "adjustedPValue": {
+                          "description": "Benjamini-Hochberg adjusted p-value",
+                          "type": "number"
+                        },
+                        "baselineValue": {
+                          "description": "Mean baseline value",
+                          "type": "number"
+                        },
+                        "delta": {
+                          "description": "primaryValue - baselineValue",
+                          "type": "number"
+                        },
+                        "effectSize": {
+                          "description": "Cohen's d_z, or d when independent",
+                          "type": "number"
+                        },
+                        "interval": {
+                          "description": "Bias-corrected bootstrap interval",
+                          "type": "object",
+                          "properties": {
+                            "level": {
+                              "description": "Confidence level",
+                              "type": "number"
+                            },
+                            "lower": {
+                              "type": "number"
+                            },
+                            "upper": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "level",
+                            "lower",
+                            "upper"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "n": {
+                          "description": "Number of observations",
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 2147483647
+                        },
+                        "primaryValue": {
+                          "description": "Mean SUT value",
+                          "type": "number"
+                        },
+                        "pValue": {
+                          "description": "Unadjusted p-value",
+                          "type": "number"
+                        },
+                        "ratio": {
+                          "description": "primaryValue / baselineValue",
+                          "type": "number"
+                        },
+                        "secondary": {
+                          "description": "Outcome at the secondary level",
+                          "type": "object",
+                          "properties": {
+                            "interval": {
+                              "type": "object",
+                              "properties": {
+                                "level": {
+                                  "description": "Confidence level",
+                                  "type": "number"
+                                },
+                                "lower": {
+                                  "type": "number"
+                                },
+                                "upper": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "level",
+                                "lower",
+                                "upper"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "status": {
+                              "description": "Status of a claim evaluation",
+                              "type": "string",
+                              "enum": [
+                                "satisfied",
+                                "violated",
+                                "inconclusive",
+                                "pending"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "interval",
+                            "status"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "significant": {
+                          "description": "Rejected, with an interval excluding zero",
+                          "type": "boolean"
+                        },
+                        "test": {
+                          "type": "string",
+                          "enum": [
+                            "wilcoxon-signed-rank",
+                            "mann-whitney-u"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "n"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "settingId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "description": "Status of a claim evaluation",
+                      "type": "string",
+                      "enum": [
+                        "satisfied",
+                        "violated",
+                        "inconclusive",
+                        "pending"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "evidence",
+                    "settingId",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
               "status": {
                 "description": "Status of a claim evaluation",
                 "type": "string",
                 "enum": [
                   "satisfied",
                   "violated",
-                  "inconclusive"
+                  "inconclusive",
+                  "pending"
                 ]
+              },
+              "tallies": {
+                "description": "Settings by status",
+                "type": "object",
+                "properties": {
+                  "inconclusive": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 2147483647
+                  },
+                  "pending": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 2147483647
+                  },
+                  "satisfied": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 2147483647
+                  },
+                  "violated": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 2147483647
+                  }
+                },
+                "required": [
+                  "inconclusive",
+                  "pending",
+                  "satisfied",
+                  "violated"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
               "claim",
-              "evidence",
               "status"
             ],
             "additionalProperties": false
@@ -1292,6 +1494,12 @@
           "properties": {
             "inconclusive": {
               "description": "Claims inconclusive",
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 2147483647
+            },
+            "pending": {
+              "description": "Claims pending",
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 2147483647
@@ -1321,6 +1529,7 @@
           },
           "required": [
             "inconclusive",
+            "pending",
             "satisfactionRate",
             "satisfied",
             "total",
@@ -1356,140 +1565,564 @@
           "items": {
             "title": "EvaluationClaim",
             "description": "An evaluation claim (hypothesis)",
-            "type": "object",
-            "properties": {
-              "baseline": {
-                "description": "Baseline SUT for comparison",
-                "type": "string",
-                "minLength": 1
-              },
-              "citation": {
-                "description": "Citation/reference for the claim",
-                "type": "string"
-              },
-              "claimId": {
-                "description": "Unique claim identifier",
-                "type": "string",
-                "minLength": 1
-              },
-              "description": {
-                "description": "Human-readable claim description",
-                "type": "string",
-                "minLength": 1
-              },
-              "direction": {
-                "description": "Expected direction of difference",
-                "type": "string",
-                "oneOf": [
-                  {
-                    "description": "Primary SUT metric should be greater than baseline",
-                    "const": "greater"
-                  },
-                  {
-                    "description": "Primary SUT metric should be less than baseline",
-                    "const": "less"
-                  },
-                  {
-                    "description": "Primary SUT metric should be equal to baseline",
-                    "const": "equal"
-                  }
-                ]
-              },
-              "metric": {
-                "description": "Metric being compared",
-                "type": "string",
-                "minLength": 1
-              },
-              "minEffectSize": {
-                "description": "Minimum effect size (Cohen's d)",
-                "type": "number",
-                "minimum": 0
-              },
-              "scope": {
-                "description": "Scope of claim validity",
-                "type": "string",
-                "oneOf": [
-                  {
-                    "description": "Claim applies across all cases and conditions",
-                    "const": "global"
-                  },
-                  {
-                    "description": "Claim applies within a specific case class",
-                    "const": "caseClass"
-                  },
-                  {
-                    "description": "Claim applies within a parameter range",
-                    "const": "parameterRange"
-                  },
-                  {
-                    "description": "Claim applies to local structural properties",
-                    "const": "localStructure"
-                  }
-                ]
-              },
-              "scopeConstraints": {
-                "description": "Scope constraints",
+            "anyOf": [
+              {
                 "type": "object",
-                "additionalProperties": {
-                  "anyOf": [
-                    {
-                      "type": [
-                        "string",
-                        "number",
-                        "boolean",
-                        "null"
+                "properties": {
+                  "baseline": {
+                    "description": "Comparator; omit for an absolute claim",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "citation": {
+                    "description": "Citation/reference for the claim",
+                    "type": "string"
+                  },
+                  "claimId": {
+                    "description": "Unique claim identifier",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": {
+                    "description": "Human-readable claim description",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "direction": {
+                    "description": "Asserted direction",
+                    "type": "string",
+                    "enum": [
+                      "greater",
+                      "less"
+                    ]
+                  },
+                  "family": {
+                    "description": "Benjamini-Hochberg family (default: metric)",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "interval"
+                  },
+                  "metric": {
+                    "description": "Metric being assessed",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "pairing": {
+                    "description": "Default: paired",
+                    "type": "string",
+                    "enum": [
+                      "paired",
+                      "independent"
+                    ]
+                  },
+                  "pairingRationale": {
+                    "description": "Why no pairing exists",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "parameterRanges": {
+                    "description": "Inclusive [minimum, maximum] by run configuration key",
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "prefixItems": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "number"
+                        }
                       ]
                     },
-                    {
+                    "propertyNames": {
+                      "type": "string"
+                    }
+                  },
+                  "scope": {
+                    "description": "Scope of claim validity",
+                    "type": "string",
+                    "oneOf": [
+                      {
+                        "description": "Claim applies across all cases and conditions",
+                        "const": "global"
+                      },
+                      {
+                        "description": "Claim applies within a specific case class",
+                        "const": "caseClass"
+                      },
+                      {
+                        "description": "Claim applies within a parameter range",
+                        "const": "parameterRange"
+                      },
+                      {
+                        "description": "Claim applies to local structural properties",
+                        "const": "localStructure"
+                      }
+                    ]
+                  },
+                  "scopeConstraints": {
+                    "description": "Allowed values by key: caseClass, or a run configuration key",
+                    "type": "object",
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": [
+                            "string",
+                            "number",
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean",
+                              "null"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "propertyNames": {
+                      "type": "string"
+                    }
+                  },
+                  "secondarySignificanceLevel": {
+                    "description": "Stricter level, reported",
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "exclusiveMaximum": 1
+                  },
+                  "settings": {
+                    "description": "Settings the claim is judged in",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "baseline": {
+                          "description": "Baseline of this setting",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "parameterRanges": {
+                          "description": "Inclusive [minimum, maximum] by run configuration key",
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": false,
+                            "minItems": 2,
+                            "maxItems": 2,
+                            "prefixItems": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          }
+                        },
+                        "scopeConstraints": {
+                          "description": "Allowed values by key: caseClass, or a run configuration key",
+                          "type": "object",
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": [
+                                  "string",
+                                  "number",
+                                  "boolean",
+                                  "null"
+                                ]
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                    "boolean",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          }
+                        },
+                        "settingId": {
+                          "description": "Unique setting identifier",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "sut": {
+                          "description": "SUT of this setting",
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "settingId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1
+                  },
+                  "significanceLevel": {
+                    "description": "Primary level (default: 0.05)",
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "exclusiveMaximum": 1
+                  },
+                  "sut": {
+                    "description": "SUT being evaluated",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "tags": {
+                    "description": "Tags for filtering",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "threshold": {
+                    "description": "Threshold on the difference, or on the value",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "claimId",
+                  "description",
+                  "direction",
+                  "metric",
+                  "scope",
+                  "sut"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "citation": {
+                    "description": "Citation/reference for the claim",
+                    "type": "string"
+                  },
+                  "claimId": {
+                    "description": "Unique claim identifier",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": {
+                    "description": "Human-readable claim description",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "direction": {
+                    "description": "Asserted direction",
+                    "type": "string",
+                    "enum": [
+                      "greater",
+                      "less"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "point"
+                  },
+                  "metric": {
+                    "description": "Metric being assessed",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "parameterRanges": {
+                    "description": "Inclusive [minimum, maximum] by run configuration key",
+                    "type": "object",
+                    "additionalProperties": {
                       "type": "array",
-                      "items": {
-                        "type": [
-                          "string",
-                          "number",
-                          "boolean",
-                          "null"
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "prefixItems": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "propertyNames": {
+                      "type": "string"
+                    }
+                  },
+                  "scope": {
+                    "description": "Scope of claim validity",
+                    "type": "string",
+                    "oneOf": [
+                      {
+                        "description": "Claim applies across all cases and conditions",
+                        "const": "global"
+                      },
+                      {
+                        "description": "Claim applies within a specific case class",
+                        "const": "caseClass"
+                      },
+                      {
+                        "description": "Claim applies within a parameter range",
+                        "const": "parameterRange"
+                      },
+                      {
+                        "description": "Claim applies to local structural properties",
+                        "const": "localStructure"
+                      }
+                    ]
+                  },
+                  "scopeConstraints": {
+                    "description": "Allowed values by key: caseClass, or a run configuration key",
+                    "type": "object",
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": [
+                            "string",
+                            "number",
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean",
+                              "null"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "propertyNames": {
+                      "type": "string"
+                    }
+                  },
+                  "settings": {
+                    "description": "Settings the claim is judged in",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "baseline": {
+                          "description": "Baseline of this setting",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "parameterRanges": {
+                          "description": "Inclusive [minimum, maximum] by run configuration key",
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": false,
+                            "minItems": 2,
+                            "maxItems": 2,
+                            "prefixItems": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          }
+                        },
+                        "scopeConstraints": {
+                          "description": "Allowed values by key: caseClass, or a run configuration key",
+                          "type": "object",
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": [
+                                  "string",
+                                  "number",
+                                  "boolean",
+                                  "null"
+                                ]
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                    "boolean",
+                                    "null"
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          "propertyNames": {
+                            "type": "string"
+                          }
+                        },
+                        "settingId": {
+                          "description": "Unique setting identifier",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "sut": {
+                          "description": "SUT of this setting",
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "settingId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1
+                  },
+                  "sut": {
+                    "description": "SUT being evaluated",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "tags": {
+                    "description": "Tags for filtering",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "threshold": {
+                    "description": "Fixed reference value",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "claimId",
+                  "description",
+                  "direction",
+                  "kind",
+                  "metric",
+                  "scope",
+                  "sut",
+                  "threshold"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "citation": {
+                    "description": "Citation/reference for the claim",
+                    "type": "string"
+                  },
+                  "claimId": {
+                    "description": "Unique claim identifier",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": {
+                    "description": "Human-readable claim description",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "documentation": {
+                    "description": "Documented comparison with prior work; pending without one",
+                    "type": "object",
+                    "properties": {
+                      "citations": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "minItems": 1
+                      },
+                      "comparison": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "outcome": {
+                        "type": "string",
+                        "enum": [
+                          "satisfied",
+                          "violated",
+                          "inconclusive"
                         ]
                       }
+                    },
+                    "required": [
+                      "citations",
+                      "comparison",
+                      "outcome"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "documented"
+                  },
+                  "scope": {
+                    "description": "Scope of claim validity",
+                    "type": "string",
+                    "oneOf": [
+                      {
+                        "description": "Claim applies across all cases and conditions",
+                        "const": "global"
+                      },
+                      {
+                        "description": "Claim applies within a specific case class",
+                        "const": "caseClass"
+                      },
+                      {
+                        "description": "Claim applies within a parameter range",
+                        "const": "parameterRange"
+                      },
+                      {
+                        "description": "Claim applies to local structural properties",
+                        "const": "localStructure"
+                      }
+                    ]
+                  },
+                  "tags": {
+                    "description": "Tags for filtering",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
                     }
-                  ]
+                  }
                 },
-                "propertyNames": {
-                  "type": "string"
-                }
-              },
-              "significanceLevel": {
-                "description": "Required significance level (default: 0.05)",
-                "type": "number",
-                "minimum": 0,
-                "maximum": 1
-              },
-              "sut": {
-                "description": "Primary SUT being evaluated",
-                "type": "string",
-                "minLength": 1
-              },
-              "tags": {
-                "description": "Tags for filtering",
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "threshold": {
-                "description": "Optional threshold for the difference",
-                "type": "number"
+                "required": [
+                  "claimId",
+                  "description",
+                  "kind",
+                  "scope"
+                ],
+                "additionalProperties": false
               }
-            },
-            "required": [
-              "baseline",
-              "claimId",
-              "description",
-              "direction",
-              "metric",
-              "scope",
-              "sut"
-            ],
-            "additionalProperties": false
+            ]
           },
           "minItems": 1
         },
@@ -1497,10 +2130,17 @@
           "description": "Evaluator description",
           "type": "string"
         },
-        "minEffectSize": {
-          "description": "Global minimum effect size override",
-          "type": "number",
-          "minimum": 0
+        "iterations": {
+          "description": "Bootstrap resamples (default: 10000)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "minObservations": {
+          "description": "Fewest observations that decide an interval claim (default: 5)",
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 2147483647
         },
         "name": {
           "description": "Human-readable evaluator name",
@@ -1514,11 +2154,23 @@
             "type": "string"
           }
         },
-        "significanceLevel": {
-          "description": "Global significance level override",
+        "secondarySignificanceLevel": {
+          "description": "Stricter level, reported",
           "type": "number",
-          "minimum": 0,
-          "maximum": 1
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "seed": {
+          "description": "Bootstrap seed (default: 42)",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 2147483647
+        },
+        "significanceLevel": {
+          "description": "Primary level (default: 0.05)",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
         }
       },
       "required": [
@@ -2116,6 +2768,9 @@
             "description": "Pairwise comparison between two SUTs",
             "type": "object",
             "properties": {
+              "adjustedPValue": {
+                "type": "number"
+              },
               "delta": {
                 "type": "number"
               },
@@ -2309,11 +2964,6 @@
             "type": "string",
             "minLength": 1
           }
-        },
-        "minEffectSize": {
-          "description": "Minimum effect size to consider meaningful",
-          "type": "number",
-          "minimum": 0
         },
         "name": {
           "description": "Human-readable evaluator name",

@@ -31,7 +31,9 @@ def get_all_models() -> list[type[BaseModel]]:
         ClaimEvaluation,
         ClaimEvaluationSummary,
         ClaimEvidence,
-        EvaluationClaim,
+        DocumentedClaim,
+        IntervalClaim,
+        PointClaim,
     )
     from ppef.types.evaluator import (
         CaseClassEffect,
@@ -92,7 +94,9 @@ def get_all_models() -> list[type[BaseModel]]:
         AggregatedResult,
         AggregationOutput,
         # Claim types
-        EvaluationClaim,
+        IntervalClaim,
+        PointClaim,
+        DocumentedClaim,
         ClaimEvidence,
         ClaimEvaluation,
         ClaimEvaluationSummary,

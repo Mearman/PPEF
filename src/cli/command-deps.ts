@@ -4,6 +4,7 @@
  * This allows commands to be tested with mocked dependencies.
  */
 
+import type { EvaluationOutput } from "../types/evaluator.js";
 import type { EvaluationResult } from "../types/result.js";
 import type { AggregationOutput } from "../types/aggregate.js";
 import type { EvaluationCase } from "../types/case.js";
@@ -101,7 +102,15 @@ export interface IModuleLoader {
  * Output writer interface.
  */
 export interface IOutputWriter {
-	generateOutputFilename(experimentName: string, type: "results" | "aggregates"): string;
+	generateOutputFilename(
+		experimentName: string,
+		type: "results" | "aggregates" | `evaluation-${string}`,
+	): string;
+	writeEvaluation(
+		evaluation: EvaluationOutput<unknown>,
+		outputPath: string,
+		format?: "json" | "json-pretty",
+	): Promise<void>;
 	writeResults(
 		results: EvaluationResult[],
 		outputPath: string,

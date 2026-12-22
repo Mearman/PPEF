@@ -521,11 +521,9 @@ ${JSON.stringify(evaluation, null, 2)}
 		const rows: string[] = [];
 		for (const evaluation of evaluations) {
 			const symbol = statusSymbol(evaluation.status);
-			const delta = this.formatNumber(evaluation.evidence.delta, 3);
-			const pValue =
-				evaluation.evidence.pValue === undefined
-					? "--"
-					: this.formatNumber(evaluation.evidence.pValue, 4);
+			const { delta: difference, adjustedPValue } = evaluation.evidence ?? {};
+			const delta = difference === undefined ? "--" : this.formatNumber(difference, 3);
+			const pValue = adjustedPValue === undefined ? "--" : this.formatNumber(adjustedPValue, 4);
 
 			rows.push(
 				`    ${escapeLatex(evaluation.claim.claimId)} & ` +
@@ -539,7 +537,9 @@ ${JSON.stringify(evaluation, null, 2)}
 		const violated = evaluations.filter((e) => e.status === "violated").length;
 		const inconclusive = evaluations.filter((e) => e.status === "inconclusive").length;
 
-		const caption = `Claim evaluation summary. ${satisfied} satisfied, ${violated} violated, ${inconclusive} inconclusive.`;
+		const pending = evaluations.filter((e) => e.status === "pending").length;
+
+		const caption = `Claim evaluation summary. ${String(satisfied)} satisfied, ${String(violated)} violated, ${String(inconclusive)} inconclusive, ${String(pending)} pending.`;
 
 		const content = String.raw`\begin{table}[htbp]
   \centering
@@ -547,7 +547,7 @@ ${JSON.stringify(evaluation, null, 2)}
   \label{tab:claim-summary}
   \begin{tabular}{llccc}
     \toprule
-    Claim & Description & Status & Delta & p-value \\
+    Claim & Description & Status & Delta & Adjusted p \\
     \midrule
 ${rows.join("\n")}
     \bottomrule

@@ -4,7 +4,7 @@
     "normalCDF": "Abramowitz & Stegun approximation: a1=0.254829592, a2=-0.284496736, a3=1.421413741, a4=-1.453152027, a5=1.061405429, p=0.3275911",
     "mannWhitneyUTest": "Rank all values combined, average tied ranks, compute U = rankSum - n*(n+1)/2, z = (U - n1*n2/2) / sqrt(n1*n2*(n1+n2+1)/12), two-tailed p = 2*(1 - normalCDF(|z|))",
     "cohensD": "pooledStd = sqrt(((n1-1)*var1 + (n2-1)*var2) / (n1+n2-2)), d = |mean1-mean2| / pooledStd",
-    "confidenceInterval": "SE = std / sqrt(n), margin = 1.96 * SE (large-sample z approximation for 95% CI)"
+    "confidenceInterval": "Bias-corrected percentile bootstrap, 10000 resamples of the values in the given order, seed 42"
   },
   "vectors": [
     {
@@ -223,8 +223,8 @@
         "values": [10, 20, 30, 40, 50]
       },
       "expected": {
-        "lower": 16.140707088743667,
-        "upper": 43.85929291125633
+        "lower": 16.0,
+        "upper": 40.0
       },
       "tolerance": 0.000001
     },
@@ -235,8 +235,8 @@
         "values": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
       },
       "expected": {
-        "lower": 3.6234428687975773,
-        "upper": 7.376557131202423
+        "lower": 3.6,
+        "upper": 7.2
       },
       "tolerance": 0.000001
     },

@@ -10,7 +10,7 @@ import type {
 	ClaimEvaluation,
 	ClaimEvidence,
 	ClaimStatus,
-	EvaluationClaim,
+	IntervalClaim,
 } from "../types/claims.js";
 import type {
 	CorrectnessResult,
@@ -214,7 +214,7 @@ export const createMockAggregates = (): AggregatedResult[] => [
  * @param overrides - Partial fields to override defaults
  * @returns EvaluationClaim
  */
-export const createMockClaim = (overrides?: Partial<EvaluationClaim>): EvaluationClaim => ({
+export const createMockClaim = (overrides?: Partial<IntervalClaim>): IntervalClaim => ({
 	claimId: "C001",
 	description: "Primary SUT is faster than baseline",
 	sut: "degree-prioritised-v1.0.0",
@@ -252,7 +252,7 @@ export const createMockEvidence = (overrides?: Partial<ClaimEvidence>): ClaimEvi
  */
 export const createMockClaimEvaluation = (
 	status: ClaimStatus = "satisfied",
-	claim?: Partial<EvaluationClaim>,
+	claim?: Partial<IntervalClaim>,
 	evidence?: Partial<ClaimEvidence>,
 ): ClaimEvaluation => ({
 	claim: createMockClaim(claim),

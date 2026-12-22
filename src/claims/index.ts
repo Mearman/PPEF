@@ -15,4 +15,12 @@ export type {
 	EvaluationClaim,
 	ValidityScope,
 	ComparisonDirection,
+	ScopeSelection,
+	ClaimSetting,
+	ClaimBase,
+	MeasuredClaim,
+	IntervalClaim,
+	PointClaim,
+	DocumentedClaim,
+	SettingEvaluation,
 } from "../types/claims.js";

@@ -6,7 +6,7 @@
  */
 
 // Built-in evaluators
-export { ClaimsEvaluator } from "./claims-evaluator.js";
+export { ClaimsEvaluator, MINIMUM_OBSERVATIONS } from "./claims-evaluator.js";
 export { RobustnessEvaluator } from "./robustness-evaluator.js";
 export { MetricsEvaluator } from "./metrics-evaluator.js";
 export { ExploratoryEvaluator } from "./exploratory-evaluator.js";

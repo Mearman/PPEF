@@ -12,6 +12,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from .inference import bootstrap_mean_interval
+
 
 @dataclass
 class MannWhitneyResult:
@@ -112,15 +114,6 @@ def cohens_d(sample_a: list[float], sample_b: list[float]) -> float:
 
 
 def confidence_interval(values: list[float]) -> ConfidenceIntervalResult:
-    """Calculate confidence interval for a mean.
-
-    Uses z=1.96 approximation for 95% CI (large samples).
-    """
-    n = len(values)
-    mean = sum(values) / n
-    std = math.sqrt(sum((v - mean) ** 2 for v in values) / (n - 1))
-    se = std / math.sqrt(n)
-    t = 1.96  # Approximation for large samples (95% CI)
-
-    margin = t * se
-    return ConfidenceIntervalResult(lower=mean - margin, upper=mean + margin)
+    """Bias-corrected bootstrap 95% interval of the mean, under the default count and seed."""
+    interval = bootstrap_mean_interval(values)
+    return ConfidenceIntervalResult(lower=interval.lower, upper=interval.upper)

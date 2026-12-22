@@ -10,10 +10,12 @@ Hypothesis-free analysis for discovering patterns in evaluation data:
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
 from ppef.statistical import normal_cdf
+from ppef.statistical.inference import DEFAULT_BOOTSTRAP_ITERATIONS, DEFAULT_BOOTSTRAP_SEED
 from ppef.types.aggregate import AggregatedResult
 from ppef.types.evaluator import (
     CaseClassEffect,
@@ -26,6 +28,18 @@ from ppef.types.evaluator import (
     SutMetricRanking,
     ValidationResult,
 )
+
+from .claims import MINIMUM_OBSERVATIONS
+from .comparison import Correctable, compare_observations, correct_families
+from .observations import values_by_case
+
+
+def _labeller(comparison: PairwiseComparison) -> Callable[[float, bool], None]:
+    def apply(adjusted: float, significant: bool) -> None:
+        comparison.adjusted_p_value = adjusted
+        comparison.significant = significant
+
+    return apply
 
 
 class ExploratoryEvaluator:
@@ -51,9 +65,6 @@ class ExploratoryEvaluator:
             config.significance_level <= 0 or config.significance_level >= 1
         ):
             errors.append("significanceLevel must be between 0 and 1 (exclusive)")
-
-        if config.min_effect_size is not None and config.min_effect_size < 0:
-            errors.append("minEffectSize must be non-negative")
 
         if config.metric_directions:
             valid_dirs = ("higher-better", "lower-better")
@@ -116,11 +127,10 @@ class ExploratoryEvaluator:
 
         # Pairwise comparisons
         pairwise = self._compute_pairwise_comparisons(
-            filtered,
+            input_data.get("rawResults"),
             suts_to_analyze,
             metrics_to_analyze,
             significance_level,
-            config.min_effect_size,
         )
 
         # Case-class effects
@@ -275,104 +285,67 @@ class ExploratoryEvaluator:
 
     def _compute_pairwise_comparisons(
         self,
-        aggregates: list[AggregatedResult],
+        results: list[dict[str, Any]] | None,
         suts: list[str],
         metrics: list[str],
         significance_level: float,
-        min_effect_size: float | None,
     ) -> list[PairwiseComparison]:
+        """Compare every pair by the rule claims are reported with.
+
+        A paired Wilcoxon test corrected by Benjamini-Hochberg within the metric, significant only
+        when the bootstrap interval of the mean paired difference also excludes zero.
+        """
+        if len(suts) < 2 or not metrics:
+            return []
+        if results is None:
+            raise ValueError(
+                "Pairwise comparisons are paired by case: provide rawResults"
+                " (a results file, not an aggregates file)"
+            )
+
         comparisons: list[PairwiseComparison] = []
+        family: list[Correctable] = []
         for metric in metrics:
-            for i in range(len(suts)):
-                for j in range(i + 1, len(suts)):
-                    comp = self._compare_sut_pair(
-                        aggregates,
-                        suts[i],
-                        suts[j],
-                        metric,
-                        significance_level,
-                        min_effect_size,
+            values = {
+                sut: values_by_case((r for r in results if r["run"]["sut"] == sut), metric)
+                for sut in suts
+            }
+            for i, sut_a in enumerate(suts):
+                for sut_b in suts[i + 1 :]:
+                    stats = compare_observations(
+                        values[sut_a],
+                        values[sut_b],
+                        "paired",
+                        1 - significance_level,
+                        DEFAULT_BOOTSTRAP_ITERATIONS,
+                        DEFAULT_BOOTSTRAP_SEED,
                     )
-                    if comp is not None:
-                        comparisons.append(comp)
+                    a, b = stats.primary_value, stats.baseline_value
+                    if a is None or b is None or stats.interval is None or stats.p_value is None:
+                        continue
+                    comparison = PairwiseComparison(
+                        sutA=sut_a,
+                        sutB=sut_b,
+                        metric=metric,
+                        delta=a - b,
+                        ratio=a / b if b != 0 else float("inf"),
+                        pValue=stats.p_value,
+                        effectSize=stats.effect_size,
+                        significant=False,
+                    )
+                    comparisons.append(comparison)
+                    if stats.n >= MINIMUM_OBSERVATIONS:
+                        family.append(
+                            Correctable(
+                                metric,
+                                significance_level,
+                                stats.p_value,
+                                stats.interval,
+                                _labeller(comparison),
+                            )
+                        )
+        correct_families(family)
         return comparisons
-
-    def _compare_sut_pair(
-        self,
-        aggregates: list[AggregatedResult],
-        sut_a: str,
-        sut_b: str,
-        metric: str,
-        significance_level: float,
-        min_effect_size: float | None,
-    ) -> PairwiseComparison | None:
-        values_a: list[float] = []
-        values_b: list[float] = []
-
-        for agg in aggregates:
-            if metric not in agg.metrics:
-                continue
-            if agg.sut == sut_a:
-                values_a.append(agg.metrics[metric].mean)
-            elif agg.sut == sut_b:
-                values_b.append(agg.metrics[metric].mean)
-
-        if not values_a or not values_b:
-            return None
-
-        mean_a = sum(values_a) / len(values_a)
-        mean_b = sum(values_b) / len(values_b)
-        delta = mean_a - mean_b
-        ratio = mean_a / mean_b if mean_b != 0 else float("inf")
-
-        p_value: float | None = None
-        effect_size: float | None = None
-
-        # Check for pre-computed comparisons
-        agg_a = next((a for a in aggregates if a.sut == sut_a), None)
-        if agg_a and agg_a.comparisons and sut_b in agg_a.comparisons:
-            comp = agg_a.comparisons[sut_b]
-            p_value = comp.p_value
-            effect_size = comp.effect_size
-
-        # Estimate if no pre-computed values
-        if p_value is None and len(values_a) >= 3 and len(values_b) >= 3:
-            var_a = self._variance(values_a)
-            var_b = self._variance(values_b)
-            pooled_std = math.sqrt(
-                ((len(values_a) - 1) * var_a + (len(values_b) - 1) * var_b)
-                / (len(values_a) + len(values_b) - 2)
-            )
-
-            if pooled_std > 0:
-                effect_size = delta / pooled_std
-
-                se = pooled_std * math.sqrt(1 / len(values_a) + 1 / len(values_b))
-                t = delta / se
-                df = len(values_a) + len(values_b) - 2
-
-                if df >= 30:
-                    p_value = 2 * (1 - normal_cdf(abs(t)))
-
-        significant = (
-            p_value is not None
-            and p_value < significance_level
-            and (
-                min_effect_size is None
-                or (effect_size is not None and abs(effect_size) >= min_effect_size)
-            )
-        )
-
-        return PairwiseComparison(
-            sutA=sut_a,
-            sutB=sut_b,
-            metric=metric,
-            delta=delta,
-            ratio=ratio,
-            pValue=p_value,
-            effectSize=effect_size,
-            significant=significant,
-        )
 
     # -- case-class effects ---------------------------------------------
 

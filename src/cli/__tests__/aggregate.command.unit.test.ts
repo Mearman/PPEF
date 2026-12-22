@@ -150,6 +150,7 @@ describe("aggregate command", () => {
 
 		// Mock output writer
 		mockOutputWriter = {
+			writeEvaluation: mock.fn(async () => {}),
 			writeAggregates: mock.fn(async () => {
 				// Do nothing
 			}),
