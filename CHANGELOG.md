@@ -1,3 +1,27 @@
+## [2.0.0](https://github.com/Mearman/ppef/compare/v1.6.4...v2.0.0) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* the claims evaluator needs raw results (pass a results file to `ppef evaluate`);
+  `direction: "equal"` and `minEffectSize` are removed and unknown claim fields are rejected;
+  a `threshold` with `direction: "less"` is a value of the signed difference, not a magnitude;
+  evidence fields changed (`interval`, `adjustedPValue`, no NaN placeholders); comparisons report
+  `wStatistic` instead of `uStatistic`; `getTValue` is removed.
+
+### Features
+
+* decide claims by the paired interval procedure ([2120a74](https://github.com/Mearman/ppef/commit/2120a74ca7a444f41ef00b456927692f6df8b512))
+* **statistical:** add the inference procedures of claim evaluation ([da5f452](https://github.com/Mearman/ppef/commit/da5f4526c4c6a501b3df22385c068e8fb4499907))
+
+### Bug Fixes
+
+* **cli:** name the offending field when a claim is invalid ([74bb036](https://github.com/Mearman/ppef/commit/74bb0369b3f8ea5dc7d079bb60d1aa44d75111c9))
+* **cli:** validate an evaluator entry against the schema of its type ([dd77255](https://github.com/Mearman/ppef/commit/dd772550182228ecd23340c63fd2ee3177f404be))
+* **executor:** record failed runs and each run's configuration ([bdf887c](https://github.com/Mearman/ppef/commit/bdf887ccf9f1b55adc3eb6c8bfa3c0d108d9a2de))
+* **python:** make the cli subcommands reachable ([f0b6e03](https://github.com/Mearman/ppef/commit/f0b6e03231cfbd14db0d7d310793246688ab9ae5))
+* **python:** satisfy the linter and type checker on failed-run records ([1fb1bac](https://github.com/Mearman/ppef/commit/1fb1bacd6b1ea13c24aaf0acc8a03e6419ee2ed6))
+* **release:** release breaking changes as a major version ([11341d8](https://github.com/Mearman/ppef/commit/11341d8f897fc34dc703302ce4fa31888a464b79))
+
 ## [1.6.4](https://github.com/Mearman/ppef/compare/v1.6.3...v1.6.4) (2026-10-29)
 
 ### Documentation
