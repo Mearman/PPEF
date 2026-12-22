@@ -261,3 +261,17 @@ describe("createAggregationOutput", () => {
 		assert.deepStrictEqual(output.metadata.sutsIncluded, []);
 	});
 });
+
+describe("comparison with a baseline that lacks a metric", () => {
+	it("compares only the metrics both have", () => {
+		const failed = createMockResults(3, "baseline", "baseline").map((result) => ({
+			...result,
+			metrics: { numeric: {} },
+		}));
+
+		const aggregated = aggregateResults([...createMockResults(3, "primary", "primary"), ...failed]);
+
+		const primary = aggregated.find((a) => a.sut === "primary");
+		assert.deepStrictEqual(primary?.comparisons?.baseline.deltas, {});
+	});
+});

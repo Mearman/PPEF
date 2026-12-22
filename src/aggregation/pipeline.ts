@@ -252,11 +252,15 @@ const computeAllComparisons = (
 
 			if (!baselineAgg) continue;
 
-			// Compute comparison for each shared metric
+			// A metric the baseline has no value of (every run of it failed, say) cannot be compared
+			const sharedMetrics = Object.keys(primaryAgg.metrics).filter((m) =>
+				Object.hasOwn(baselineAgg.metrics, m),
+			);
+
 			const comparisonDeltas: Record<string, number> = {};
 			const comparisonRatios: Record<string, number> = {};
 
-			for (const metricName of Object.keys(primaryAgg.metrics)) {
+			for (const metricName of sharedMetrics) {
 				const primaryStats = primaryAgg.metrics[metricName];
 				const baselineStats = baselineAgg.metrics[metricName];
 
@@ -274,8 +278,6 @@ const computeAllComparisons = (
 			);
 
 			// Compute statistical comparison using first shared metric
-			const sharedMetrics = Object.keys(primaryAgg.metrics).filter((m) => m in baselineAgg.metrics);
-
 			let comparisonMetrics: ComparisonMetrics | undefined;
 			if (sharedMetrics.length > 0) {
 				const metricName = sharedMetrics[0];
