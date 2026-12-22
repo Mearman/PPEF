@@ -539,7 +539,15 @@ ${JSON.stringify(evaluation, null, 2)}
 
 		const pending = evaluations.filter((e) => e.status === "pending").length;
 
-		const caption = `Claim evaluation summary. ${String(satisfied)} satisfied, ${String(violated)} violated, ${String(inconclusive)} inconclusive, ${String(pending)} pending.`;
+		const unpaired = evaluations.flatMap(({ claim }) =>
+			"pairingRationale" in claim && claim.pairing === "independent"
+				? [
+						` ${escapeLatex(claim.claimId)} is unpaired: ${escapeLatex(claim.pairingRationale ?? "")}.`,
+					]
+				: [],
+		);
+
+		const caption = `Claim evaluation summary. ${String(satisfied)} satisfied, ${String(violated)} violated, ${String(inconclusive)} inconclusive, ${String(pending)} pending.${unpaired.join("")}`;
 
 		const content = String.raw`\begin{table}[htbp]
   \centering

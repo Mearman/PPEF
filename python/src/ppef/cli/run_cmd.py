@@ -175,6 +175,22 @@ def run(
         failed = 0
         errors_list: list[dict[str, str]] = []
 
+        def run_context(run_plan: dict[str, Any], run_id: str) -> dict[str, Any]:
+            sut_def = next(s for s in sut_definitions if s["id"] == run_plan["sutId"])
+            case_data: dict[str, Any] = next(
+                c for c in case_definitions if _get_case_id_from_def(c) == run_plan["caseId"]
+            )["case"]
+            return {
+                "runId": run_id,
+                "sut": run_plan["sutId"],
+                "sutRole": sut_def["registration"]["role"],
+                "caseId": run_plan["caseId"],
+                "caseClass": case_data.get("caseClass"),
+                "config": sut_def.get("config") or {},
+                "seed": run_plan["seed"],
+                "repetition": run_plan["repetition"],
+            }
+
         for run_plan in planned_runs:
             try:
                 # Find the SUT and case
@@ -221,14 +237,7 @@ def run(
                 )
 
                 result_entry: dict[str, Any] = {
-                    "run": {
-                        "runId": run_id,
-                        "sut": run_plan["sutId"],
-                        "sutRole": sut_def["registration"]["role"],
-                        "caseId": run_plan["caseId"],
-                        "seed": run_plan["seed"],
-                        "repetition": run_plan["repetition"],
-                    },
+                    "run": run_context(run_plan, run_id),
                     "correctness": {
                         "expectedExists": False,
                         "producedOutput": True,
@@ -243,6 +252,24 @@ def run(
                 successful += 1
             except Exception as exc:
                 failed += 1
+                # A failed run is still a record: its claims are inconclusive, not pending
+                failed_id = f"{run_plan['sutId']}-{run_plan['caseId']}-{run_plan['repetition']}"
+                results.append(
+                    {
+                        "run": run_context(run_plan, failed_id),
+                        "correctness": {
+                            "expectedExists": False,
+                            "producedOutput": False,
+                            "valid": False,
+                            "matchesExpected": None,
+                            "failureType": "exception",
+                        },
+                        "outputs": {"summary": {}},
+                        "metrics": {"numeric": {}},
+                        "provenance": {"runtime": {"python": sys.version}},
+                        "error": str(exc),
+                    }
+                )
                 errors_list.append(
                     {
                         "runId": (

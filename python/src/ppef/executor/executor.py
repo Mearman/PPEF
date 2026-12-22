@@ -328,6 +328,18 @@ class Executor:
         sut_map = {s.registration.id: s for s in suts}
         case_map = {c.case.case_id: c for c in cases}
 
+        summary = self._dispatch(effective_runs, sut_map, case_map, metrics_extractor, start)
+        self._record_failures(summary, effective_runs, sut_map, case_map)
+        return summary
+
+    def _dispatch(
+        self,
+        effective_runs: list[PlannedRun],
+        sut_map: dict[str, SutDefinition],
+        case_map: dict[str, CaseDefinition],
+        metrics_extractor: MetricsExtractor,
+        start: float,
+    ) -> ExecutionSummary:
         if self._config.unsafe_in_process:
             return self._execute_in_process(
                 effective_runs, sut_map, case_map, metrics_extractor, start
@@ -345,6 +357,55 @@ class Executor:
         return self._execute_parallel(
             effective_runs, sut_map, case_map, metrics_extractor, start, max_workers
         )
+
+    def _record_failures(
+        self,
+        summary: ExecutionSummary,
+        planned_runs: list[PlannedRun],
+        sut_map: dict[str, SutDefinition],
+        case_map: dict[str, CaseDefinition],
+    ) -> None:
+        """Give every failed run a result record.
+
+        A claim can then tell a run that was made and yielded nothing (inconclusive) from one
+        that was never made (pending).
+        """
+        planned = {run.run_id: run for run in planned_runs}
+        for error in summary.errors:
+            run = planned.get(error["runId"])
+            if run is None:
+                continue
+            sut_def = sut_map.get(run.sut_id)
+            case_def = case_map.get(run.case_id)
+            if sut_def is None or case_def is None:
+                continue
+            summary.results.append(
+                EvaluationResult(
+                    run=RunContext(
+                        runId=run.run_id,
+                        sut=run.sut_id,
+                        sutRole=sut_def.registration.role,
+                        sutVersion=sut_def.registration.version,
+                        caseId=run.case_id,
+                        caseClass=case_def.case.case_class,
+                        config=_to_primitive_record(
+                            {**sut_def.registration.config, **(run.config or {})}
+                        ),
+                        seed=run.seed,
+                        repetition=run.repetition,
+                    ),
+                    correctness=CorrectnessResult(
+                        expectedExists=case_def.case.expected_output is not None,
+                        producedOutput=False,
+                        valid=False,
+                        matchesExpected=None,
+                        failureType="exception",
+                    ),
+                    outputs=ResultOutputs(summary={}),
+                    metrics=ResultMetrics(numeric={}),
+                    provenance=_get_provenance(self._config.collect_provenance),
+                )
+            )
 
     # ------------------------------------------------------------------
     # Sequential (in-process) execution
@@ -574,7 +635,7 @@ class Executor:
                 sutVersion=sut_def.registration.version,
                 caseId=run.case_id,
                 caseClass=case_def.case.case_class,
-                config=_to_primitive_record(run.config),
+                config=_to_primitive_record({**sut_def.registration.config, **(run.config or {})}),
                 seed=run.seed,
                 repetition=run.repetition,
             ),

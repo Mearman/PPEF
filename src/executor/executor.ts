@@ -369,6 +369,69 @@ export class Executor<TInput = unknown, TInputs = unknown, TResult = unknown> {
 	): Promise<ExecutionSummary> {
 		const startTime = performance.now();
 
+		const summary = await this.dispatch(suts, cases, metricsExtractor, plannedRuns, startTime);
+		this.recordFailures(summary, plannedRuns ?? this.plan(suts, cases), suts, cases);
+		return summary;
+	}
+
+	/**
+	 * Give every failed run a result record, so that a claim can tell a run that was made and yielded nothing (inconclusive) from one that was never made (pending).
+	 *
+	 * Failed runs are not passed to `onResult`, so a resumed execution retries them.
+	 *
+	 * @param summary - Summary to add the records to
+	 * @param plannedRuns - Runs that were attempted
+	 * @param suts - SUTs executed
+	 * @param cases - Cases executed
+	 */
+	private recordFailures(
+		summary: ExecutionSummary,
+		plannedRuns: PlannedRun[],
+		suts: SutDefinition<TInputs, TResult>[],
+		cases: CaseDefinition<TInput, TInputs>[],
+	): void {
+		const recorded = new Set(summary.results.map((r) => r.run.runId));
+		const planned = new Map(plannedRuns.map((r) => [r.runId, r]));
+		for (const { runId, error } of summary.errors) {
+			const run = planned.get(runId);
+			const sutDef = suts.find((s) => s.registration.id === run?.sutId);
+			const caseDef = cases.find((c) => c.case.caseId === run?.caseId);
+			if (!run || !sutDef || !caseDef || recorded.has(runId)) continue;
+			recorded.add(runId);
+			summary.results.push({
+				run: {
+					runId,
+					sut: run.sutId,
+					sutRole: sutDef.registration.role,
+					sutVersion: sutDef.registration.version,
+					caseId: run.caseId,
+					caseClass: caseDef.case.caseClass,
+					config: toPrimitiveRecord({ ...sutDef.registration.config, ...run.config }),
+					seed: run.seed,
+					repetition: run.repetition,
+				},
+				correctness: {
+					expectedExists: caseDef.case.expectedOutput !== undefined,
+					producedOutput: false,
+					valid: false,
+					matchesExpected: null,
+					failureType: error.includes("Timeout") ? "timeout" : "exception",
+				},
+				outputs: {},
+				metrics: { numeric: {} },
+				provenance: getProvenance(this.config.collectProvenance),
+				error,
+			});
+		}
+	}
+
+	private async dispatch(
+		suts: SutDefinition<TInputs, TResult>[],
+		cases: CaseDefinition<TInput, TInputs>[],
+		metricsExtractor: (result: TResult) => Record<string, number>,
+		plannedRuns: PlannedRun[] | undefined,
+		startTime: number,
+	): Promise<ExecutionSummary> {
 		// Check forceInProcess flag (unsafe: SUT crashes can crash main process)
 		if (this.config.forceInProcess) {
 			const effectivePlannedRuns = plannedRuns ?? this.plan(suts, cases);
@@ -742,7 +805,7 @@ export class Executor<TInput = unknown, TInputs = unknown, TResult = unknown> {
 						sutVersion: sutDef.registration.version,
 						caseId: run.caseId,
 						caseClass: caseDef.case.caseClass,
-						config: toPrimitiveRecord(run.config),
+						config: toPrimitiveRecord({ ...sutDef.registration.config, ...run.config }),
 						seed: run.seed,
 						repetition: run.repetition,
 					},
@@ -801,7 +864,7 @@ export class Executor<TInput = unknown, TInputs = unknown, TResult = unknown> {
 						sutVersion: sutDef.registration.version,
 						caseId: run.caseId,
 						caseClass: caseDef.case.caseClass,
-						config: toPrimitiveRecord(run.config),
+						config: toPrimitiveRecord({ ...sutDef.registration.config, ...run.config }),
 						seed: run.seed,
 						repetition: run.repetition,
 					},
@@ -860,7 +923,7 @@ export class Executor<TInput = unknown, TInputs = unknown, TResult = unknown> {
 				sutVersion: sutDef.registration.version,
 				caseId: run.caseId,
 				caseClass: caseDef.case.caseClass,
-				config: toPrimitiveRecord(run.config),
+				config: toPrimitiveRecord({ ...sutDef.registration.config, ...run.config }),
 				seed: run.seed,
 				repetition: run.repetition,
 			},
