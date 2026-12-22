@@ -138,7 +138,8 @@ export async function calculateResources(
 	let maxConcurrentIo = Math.floor(100 * clampedReserve);
 	if (options.measureDisk !== false && maxWorkers > 0) {
 		cachedCeiling ??= await measureDiskIoCeiling();
-		maxConcurrentIo = Math.floor(cachedCeiling * clampedReserve);
+		// A low measured ceiling must not round down to no I/O at all
+		maxConcurrentIo = Math.max(1, Math.floor(cachedCeiling * clampedReserve));
 	}
 
 	return { maxWorkers, maxMemoryMb, maxConcurrentIo };
