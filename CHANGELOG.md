@@ -1,3 +1,9 @@
+## [2.0.3](https://github.com/Mearman/ppef/compare/v2.0.2...v2.0.3) (2026-12-22)
+
+### Build System
+
+* **deps:** bump zod from 4.5.4 to 4.6.6 ([47244b6](https://github.com/Mearman/ppef/commit/47244b6c8db68748ccecf954c04795984b9fbb63))
+
 ## [2.0.2](https://github.com/Mearman/ppef/compare/v2.0.1...v2.0.2) (2026-12-22)
 
 ### Bug Fixes
