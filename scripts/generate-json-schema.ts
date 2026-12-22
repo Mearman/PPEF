@@ -1,16 +1,15 @@
 /**
  * Generate JSON Schema from Zod schemas with post-processing pipeline
  *
- * Transforms the raw z.toJSONSchema() output through 9 passes:
+ * Transforms the raw z.toJSONSchema() output through 8 passes:
  * 1. addSchemaId        — Root $id + clean sub-schema $schema keys
  * 2. addDefaults        — Default values from DEFAULT_EXECUTOR_CONFIG
  * 3. clampIntegerBounds — Replace JS MAX_SAFE_INTEGER with domain bounds
  * 4. addEnumDescriptions — Per-value oneOf descriptions for key enums
  * 5. addConditionalSchemas — if/then for MetricsCriterion type-dependent fields
  * 6. deduplicateToDefs  — Extract titled duplicates to $defs + $ref
- * 7. addDiscriminatorHint — $comment on evaluator config union
- * 8. addExamples        — Embed real examples from examples/ directory
- * 9. sortProperties     — Canonical keyword order + alphabetical properties
+ * 7. addExamples        — Embed real examples from examples/ directory
+ * 8. sortProperties     — Canonical keyword order + alphabetical properties
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -375,39 +374,7 @@ function replaceAtPath(root: JsonSchema, path: string, replacement: JsonSchema):
 }
 
 // ============================================================================
-// Pass 7: addDiscriminatorHint
-// ============================================================================
-
-function addDiscriminatorHint(schema: JsonSchema): JsonSchema {
-	// Find the evaluators array item's config property
-	walkSchema(schema, (node) => {
-		if (node.anyOf && Array.isArray(node.anyOf)) {
-			// Check if this anyOf contains evaluator config schemas
-			const titles = node.anyOf.map((item: unknown) => {
-				if (isJsonSchema(item) && "$ref" in item && typeof item.$ref === "string") {
-					return item.$ref.split("/").pop();
-				}
-				if (isJsonSchema(item)) {
-					return item.title;
-				}
-				return undefined;
-			});
-			if (titles.includes("ClaimsEvaluatorConfig")) {
-				node.$comment =
-					"Discriminated by sibling 'type' field: " +
-					"claims -> ClaimsEvaluatorConfig, " +
-					"metrics -> MetricsEvaluatorConfig, " +
-					"robustness -> RobustnessEvaluatorConfig, " +
-					"exploratory -> ExploratoryEvaluatorConfig, " +
-					"custom -> CustomEvaluatorConfig";
-			}
-		}
-	});
-	return schema;
-}
-
-// ============================================================================
-// Pass 8: addExamples
+// Pass 7: addExamples
 // ============================================================================
 
 const EXAMPLE_SOURCES: Record<string, string> = {
@@ -439,7 +406,7 @@ function addExamples(schema: JsonSchema): JsonSchema {
 }
 
 // ============================================================================
-// Pass 9: sortProperties
+// Pass 8: sortProperties
 // ============================================================================
 
 const KEYWORD_ORDER = [
@@ -546,7 +513,6 @@ const pipeline: SchemaTransform[] = [
 	addEnumDescriptions,
 	addConditionalSchemas,
 	deduplicateToDefs,
-	addDiscriminatorHint,
 	addExamples,
 	sortProperties,
 ];
@@ -625,4 +591,4 @@ for (const transform of pipeline) {
 
 writeFileSync("ppef.schema.json", JSON.stringify(result, null, 2) + "\n");
 
-console.log("Generated ppef.schema.json (9-pass pipeline)");
+console.log("Generated ppef.schema.json (8-pass pipeline)");

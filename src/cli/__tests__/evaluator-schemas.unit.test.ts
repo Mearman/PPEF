@@ -382,6 +382,15 @@ describe("CustomEvaluatorConfigSchema", () => {
 // ============================================================================
 
 describe("EvaluatorEntrySchema", () => {
+	it("reports an invalid claim instead of matching another evaluator's configuration", () => {
+		const claim = { claimId: "C001", description: "test", sut: "a", metric: "m", scope: "global" };
+		const result = EvaluatorEntrySchema.safeParse({
+			type: "claims",
+			config: { claims: [{ ...claim, direction: "equal" }] },
+		});
+		assert.ok(!result.success);
+	});
+
 	it("parses a claims evaluator entry", () => {
 		const input = {
 			type: "claims",
