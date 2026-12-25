@@ -454,12 +454,9 @@ fn walk(root: &std::path::Path, directory: &std::path::Path, found: &mut Vec<Str
         if path.is_dir() {
             walk(root, &path, found);
         } else {
-            found.push(
-                path.strip_prefix(root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .into_owned(),
-            );
+            // With `/`, so that an input file is recognised by the name the case gave it.
+            let relative = path.strip_prefix(root).unwrap().to_string_lossy();
+            found.push(portable(relative.into_owned()));
         }
     }
 }
