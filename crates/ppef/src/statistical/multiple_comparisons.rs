@@ -6,6 +6,11 @@ use super::ecmascript;
 
 /// Adjusted p-values and rejection decisions, in the order of the input.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct BenjaminiHochberg {
     pub adjusted: Vec<f64>,
     pub rejected: Vec<bool>,

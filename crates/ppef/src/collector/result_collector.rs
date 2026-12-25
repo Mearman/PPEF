@@ -36,6 +36,11 @@ pub struct AggregationOptions {
 
 /// One reason a result was rejected.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ValidationError {
     pub field: String,
     pub message: String,
@@ -51,6 +56,11 @@ pub enum CollectorError {
 /// One run's value of a metric.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MetricSample {
     pub run_id: String,
     pub value: f64,

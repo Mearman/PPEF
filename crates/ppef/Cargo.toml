@@ -19,11 +19,27 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 sha2 = "0.10"
 thiserror = "2"
+# Only the Python extension module needs this.
+pyo3 = { version = "0.30.1", features = ["abi3-py310", "experimental-inspect"], optional = true }
+# Only the JavaScript binding needs these.
+js-sys = { version = "0.3", optional = true }
+serde-wasm-bindgen = { version = "0.6", optional = true }
+tsify = { version = "0.5", default-features = false, features = ["js"], optional = true }
+wasm-bindgen = { version = "0.2.131", optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
 
 # Only the native host implementations (timer threads, process memory, system memory) need these.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 futures = { version = "0.3", default-features = false, features = ["std", "executor"] }
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+
+[features]
+# The `ppef` Python extension module, built by maturin from `pyproject.toml`.
+python = ["dep:pyo3"]
+# The JavaScript binding of the npm package, with TypeScript declarations of the data types.
+wasm = ["dep:js-sys", "dep:serde-wasm-bindgen", "dep:tsify", "dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
+# The module behind the package's `ppef` bin: executing it runs the command line.
+wasm-cli = ["wasm"]
 
 [lints]
 workspace = true

@@ -2,11 +2,16 @@
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 /// Role of a system under test in an evaluation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum SutRole {
     Primary,
     Baseline,
@@ -16,13 +21,18 @@ pub enum SutRole {
 /// Registration metadata of a system under test.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct SutRegistration {
     pub id: String,
     pub name: String,
     pub version: String,
     pub role: SutRole,
     #[serde(default)]
-    pub config: Map<String, Value>,
+    pub config: crate::json::JsonObject,
     #[serde(default)]
     pub tags: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -31,6 +41,11 @@ pub struct SutRegistration {
 
 /// Reference to an external artefact.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ArtefactReference {
     /// One of `graph`, `path-set`, `subgraph`, `embedding` or `other`.
     #[serde(rename = "type")]
@@ -39,12 +54,17 @@ pub struct ArtefactReference {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hash: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<Map<String, Value>>,
+    pub metadata: Option<crate::json::JsonObject>,
 }
 
 /// A single evaluation case.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct EvaluationCase {
     pub case_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -65,6 +85,11 @@ pub struct EvaluationCase {
 /// Category of an evaluation failure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum FailureType {
     NoOutput,
     InvalidStructure,
@@ -77,6 +102,11 @@ pub enum FailureType {
 /// Run identity and context.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RunContext {
     pub run_id: String,
     pub sut: String,
@@ -87,7 +117,7 @@ pub struct RunContext {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub case_class: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub config: Option<Map<String, Value>>,
+    pub config: Option<crate::json::JsonObject>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -97,6 +127,11 @@ pub struct RunContext {
 /// Correctness assessment. `matches_expected` is always serialised, `null` without an oracle.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct CorrectnessResult {
     pub expected_exists: bool,
     pub produced_output: bool,
@@ -111,26 +146,36 @@ pub struct CorrectnessResult {
 /// A ranked item of a ranking task.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RankedItem {
     pub item_id: String,
     pub score: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<Map<String, Value>>,
+    pub metadata: Option<crate::json::JsonObject>,
 }
 
 /// Output artefacts and summaries.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ResultOutputs {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub summary: Option<Map<String, Value>>,
+    pub summary: Option<crate::json::JsonObject>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub labels: Option<Map<String, Value>>,
+    pub labels: Option<crate::json::JsonObject>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ranking: Option<Vec<RankedItem>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub artefacts: Option<Vec<ArtefactReference>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub extra: Option<Map<String, Value>>,
+    pub extra: Option<crate::json::JsonObject>,
 }
 
 /// `JSON.stringify` writes a non-finite metric as `null`; read it back as NaN so that a 2.x file still loads.
@@ -152,27 +197,37 @@ fn optional_numbers_or_nan<'de, D: serde::Deserializer<'de>>(
 
 /// Numeric metrics of a run.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ResultMetrics {
     #[serde(default, deserialize_with = "numbers_or_nan")]
-    pub numeric: IndexMap<String, f64>,
+    pub numeric: crate::json::Numbers,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "optional_numbers_or_nan"
     )]
-    pub extra: Option<IndexMap<String, f64>>,
+    pub extra: Option<crate::json::Numbers>,
     /// Scenario-specific properties beside `numeric` and `extra`.
     #[serde(flatten)]
-    pub other: Map<String, Value>,
+    pub other: crate::json::JsonObject,
 }
 
 /// Provenance for reproducibility.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct Provenance {
     /// `platform` and `arch`, plus language-specific entries.
     #[serde(default)]
-    pub runtime: IndexMap<String, String>,
+    pub runtime: crate::json::Texts,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub git_commit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -193,6 +248,11 @@ pub struct Provenance {
 
 /// The canonical evaluation result.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct EvaluationResult {
     pub run: RunContext,
     pub correctness: CorrectnessResult,
@@ -205,10 +265,15 @@ pub struct EvaluationResult {
 
 /// A batch of evaluation results, the content of a results file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ResultBatch {
     pub version: String,
     pub timestamp: String,
     pub results: Vec<EvaluationResult>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<Map<String, Value>>,
+    pub metadata: Option<crate::json::JsonObject>,
 }

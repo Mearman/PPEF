@@ -2,7 +2,7 @@
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::types::{
     EvaluationContext, EvaluationOutput, EvaluationSummary, Evaluator, EvaluatorError,
@@ -25,6 +25,11 @@ const OPERATORS: [&str; 5] = ["gt", "gte", "lt", "lte", "eq"];
     Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
 )]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum MetricsCriterionType {
     #[default]
     Threshold,
@@ -35,6 +40,11 @@ pub enum MetricsCriterionType {
 /// A comparison operator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum ComparisonOperator {
     Gt,
     Gte,
@@ -73,6 +83,11 @@ impl ComparisonOperator {
 
 /// The operator and value of a threshold criterion.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ThresholdRule {
     pub operator: ComparisonOperator,
     pub value: f64,
@@ -80,6 +95,11 @@ pub struct ThresholdRule {
 
 /// The baseline SUT of a baseline criterion and how to compare with it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct BaselineRule {
     pub sut: String,
     pub operator: ComparisonOperator,
@@ -88,6 +108,11 @@ pub struct BaselineRule {
 /// The bounds of a target-range criterion; inclusive unless stated.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct TargetRange {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub min: Option<f64>,
@@ -102,6 +127,11 @@ pub struct TargetRange {
 /// A case class filter; accepted and echoed, not applied to aggregates.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct CaseClassConstraint {
     /// A string or an array of strings.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -111,6 +141,11 @@ pub struct CaseClassConstraint {
 /// One criterion.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MetricsCriterion {
     pub criterion_id: String,
     pub description: String,
@@ -134,19 +169,29 @@ pub struct MetricsCriterion {
 /// Configuration of the metrics evaluator.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MetricsEvaluatorConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub options: Option<Map<String, Value>>,
+    pub options: Option<crate::json::JsonObject>,
     pub criteria: Vec<MetricsCriterion>,
 }
 
 /// Outcome of a criterion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum CriterionStatus {
     Pass,
     Fail,
@@ -155,6 +200,11 @@ pub enum CriterionStatus {
 
 /// The observed mean of one aggregate.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ObservedMetric {
     pub sut: String,
     pub value: f64,
@@ -163,6 +213,11 @@ pub struct ObservedMetric {
 /// What a criterion expected.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ExpectedOutcome {
     #[serde(rename = "type")]
     pub kind: MetricsCriterionType,
@@ -178,6 +233,11 @@ pub struct ExpectedOutcome {
 /// Result of one criterion.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MetricsCriterionResult {
     pub criterion: MetricsCriterion,
     pub status: CriterionStatus,
@@ -190,6 +250,11 @@ pub struct MetricsCriterionResult {
 /// Counts over all criteria.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MetricsSummaryTotals {
     pub total: usize,
     pub passed: usize,
@@ -197,11 +262,16 @@ pub struct MetricsSummaryTotals {
     pub inconclusive: usize,
     pub pass_rate: f64,
     /// Fraction of the criteria observing each SUT that passed, in ECMAScript property order.
-    pub pass_rate_by_sut: IndexMap<String, f64>,
+    pub pass_rate_by_sut: crate::json::Numbers,
 }
 
 /// Data of a metrics evaluation.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MetricsEvaluationSummary {
     pub version: String,
     pub timestamp: String,

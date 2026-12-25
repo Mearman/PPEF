@@ -41,6 +41,11 @@ impl Default for BootstrapOptions {
 
 /// A confidence interval.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ConfidenceInterval {
     pub lower: f64,
     pub upper: f64,

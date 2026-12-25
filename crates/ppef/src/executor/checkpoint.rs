@@ -23,6 +23,11 @@ const PENDING: &str = "pending";
 /// The content of a checkpoint file, as 2.x wrote it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct CheckpointData {
     /// See [`config_hash`].
     pub config_hash: String,
@@ -30,7 +35,7 @@ pub struct CheckpointData {
     pub updated_at: String,
     pub completed_run_ids: Vec<String>,
     /// Results by run identifier.
-    pub results: IndexMap<String, EvaluationResult>,
+    pub results: crate::json::Table<EvaluationResult>,
     pub total_planned: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub git_commit: Option<String>,
@@ -131,6 +136,11 @@ pub fn merge_checkpoints(
 
 /// Progress through a checkpoint.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct CheckpointProgress {
     pub completed: usize,
     pub total: usize,

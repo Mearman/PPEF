@@ -123,3 +123,12 @@ fn sorted(value: &Value) -> Value {
         scalar => scalar.clone(),
     }
 }
+
+/// A JSON object. Data types name it, rather than the map type behind it, so that their TypeScript declarations can refer to it.
+pub type JsonObject = serde_json::Map<String, serde_json::Value>;
+/// Named numbers, in insertion order.
+pub type Numbers = indexmap::IndexMap<String, f64>;
+/// Named strings, in insertion order.
+pub type Texts = indexmap::IndexMap<String, String>;
+/// Named values of one type, in insertion order.
+pub type Table<T> = indexmap::IndexMap<String, T>;

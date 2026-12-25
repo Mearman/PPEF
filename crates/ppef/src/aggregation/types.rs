@@ -31,6 +31,11 @@ fn numbers<'de, D: Deserializer<'de>>(deserializer: D) -> Result<IndexMap<String
 
 /// Summary statistics of a numeric metric.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct SummaryStats {
     /// Number of observations.
     pub n: usize,
@@ -86,13 +91,18 @@ pub struct SummaryStats {
 /// Comparison of a primary SUT with a baseline.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ComparisonMetrics {
     /// Primary minus baseline, by metric.
     #[serde(deserialize_with = "numbers")]
-    pub deltas: IndexMap<String, f64>,
+    pub deltas: crate::json::Numbers,
     /// Primary over baseline, by metric.
     #[serde(deserialize_with = "numbers")]
-    pub ratios: IndexMap<String, f64>,
+    pub ratios: crate::json::Numbers,
     /// Fraction of cases where the primary beats the baseline.
     #[serde(
         default,
@@ -129,6 +139,11 @@ pub struct ComparisonMetrics {
 /// Size of an aggregate.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct GroupSummary {
     /// Number of runs.
     pub run_count: usize,
@@ -142,6 +157,11 @@ pub struct GroupSummary {
 /// Correctness rates of an aggregate.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct CorrectnessSummary {
     /// Fraction of runs with valid output.
     pub valid_rate: f64,
@@ -152,17 +172,22 @@ pub struct CorrectnessSummary {
     pub matches_expected_rate: Option<f64>,
     /// Counts by failure type.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub failure_breakdown: Option<IndexMap<String, f64>>,
+    pub failure_breakdown: Option<crate::json::Numbers>,
 }
 
 /// Coverage of an aggregate.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct CoverageMetrics {
     /// Fraction of cases covered.
     pub case_coverage: f64,
     /// Fraction of runs that have each metric.
-    pub metric_coverage: IndexMap<String, f64>,
+    pub metric_coverage: crate::json::Numbers,
     /// Cases without runs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub missing_cases: Option<Vec<String>>,
@@ -171,6 +196,11 @@ pub struct CoverageMetrics {
 /// Aggregate of one SUT, optionally of one case class.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct AggregatedResult {
     pub sut: String,
     pub sut_role: SutRole,
@@ -179,20 +209,25 @@ pub struct AggregatedResult {
     pub group: GroupSummary,
     pub correctness: CorrectnessSummary,
     /// Summary statistics by metric.
-    pub metrics: IndexMap<String, SummaryStats>,
+    pub metrics: crate::json::Table<SummaryStats>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub coverage: Option<CoverageMetrics>,
     /// Comparisons by baseline SUT ID.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub comparisons: Option<IndexMap<String, ComparisonMetrics>>,
+    pub comparisons: Option<crate::json::Table<ComparisonMetrics>>,
     /// Additional scalar metadata.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<IndexMap<String, Value>>,
+    pub metadata: Option<crate::json::Table<Value>>,
 }
 
 /// Totals of an aggregation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct AggregationMetadata {
     pub total_runs: usize,
     pub total_cases: usize,
@@ -203,6 +238,11 @@ pub struct AggregationMetadata {
 
 /// The content of an aggregates file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct AggregationOutput {
     pub version: String,
     pub timestamp: String,

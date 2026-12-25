@@ -11,6 +11,11 @@ use crate::types::EvaluationCase;
 /// Broad kind of a perturbation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum PerturbationKind {
     Structural,
     Seed,
@@ -77,6 +82,11 @@ pub fn get_perturbation(id: &str) -> Option<Perturbation> {
 
 /// Configuration of a perturbation.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct PerturbationConfig {
     /// A perturbation identifier.
     #[serde(rename = "type")]
@@ -85,7 +95,7 @@ pub struct PerturbationConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub params: Option<Map<String, Value>>,
+    pub params: Option<crate::json::JsonObject>,
 }
 
 /// No built-in perturbation has the requested identifier.
@@ -197,6 +207,11 @@ impl Perturbation {
 /// Spread of a metric under perturbation. All three are NaN (`null` in JSON) without perturbed values.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RobustnessMetrics {
     pub variance_under_perturbation: f64,
     pub std_under_perturbation: f64,
@@ -206,6 +221,11 @@ pub struct RobustnessMetrics {
 /// Robustness of one SUT's metric under one perturbation.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RobustnessAnalysisResult {
     pub sut: String,
     pub perturbation: String,
@@ -220,6 +240,11 @@ pub struct RobustnessAnalysisResult {
 /// What was analysed.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RobustnessAnalysisSettings {
     pub perturbations: Vec<String>,
     pub metrics: Vec<String>,
@@ -230,6 +255,11 @@ pub struct RobustnessAnalysisSettings {
 
 /// Complete robustness analysis.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RobustnessAnalysisOutput {
     pub version: String,
     pub timestamp: String,

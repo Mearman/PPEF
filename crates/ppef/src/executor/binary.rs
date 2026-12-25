@@ -16,6 +16,11 @@ const DEFAULT_TIMEOUT_MS: u64 = 30_000;
 /// How values are written to and read from a program.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum IoFormat {
     Json,
     Raw,
@@ -25,6 +30,11 @@ pub enum IoFormat {
 /// How to run a program as a subject.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct BinarySutConfig {
     pub command: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -34,7 +44,7 @@ pub struct BinarySutConfig {
     pub cwd: Option<String>,
     /// Added to the environment of the host process.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
-    pub env: IndexMap<String, String>,
+    pub env: crate::json::Texts,
     /// By default JSON.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub input_format: Option<IoFormat>,

@@ -9,6 +9,11 @@ pub use crate::json::canonicalize;
 /// The components a run identifier is derived from. Absent optional fields take no part in the hash.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RunIdInputs {
     pub sut_id: String,
     pub case_id: String,
@@ -60,6 +65,11 @@ pub fn validate_run_id(run_id: &str, inputs: &RunIdInputs) -> bool {
 
 /// The result of checking the format of a run identifier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ParsedRunId {
     /// Whether the text is 16 hexadecimal characters.
     pub valid: bool,

@@ -2,9 +2,8 @@
 //!
 //! Each claim is decided by one rule, chosen by its `kind`: `interval` (the default), a bias-corrected bootstrap interval against a threshold; `point`, the measured value against a fixed reference; `documented`, a documented comparison with prior work. The computed kinds can be judged over several settings stated with the claim.
 
-use indexmap::IndexMap;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 pub use crate::renderers::ClaimStatus;
 use crate::statistical::ConfidenceInterval;
@@ -14,6 +13,11 @@ use crate::statistical::ConfidenceInterval;
     Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
 )]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum ValidityScope {
     #[default]
     Global,
@@ -28,6 +32,11 @@ pub enum ValidityScope {
     Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
 )]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum ComparisonDirection {
     #[default]
     Greater,
@@ -39,6 +48,11 @@ pub enum ComparisonDirection {
     Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
 )]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum Pairing {
     /// The two SUTs are matched case by case.
     #[default]
@@ -50,18 +64,28 @@ pub enum Pairing {
 /// Selection of the runs a claim or setting covers.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ScopeSelection {
     /// Allowed values (a primitive or an array of them) by key. The key `caseClass` matches the run's case class; every other key matches the run's configuration.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scope_constraints: Option<Map<String, Value>>,
+    pub scope_constraints: Option<crate::json::JsonObject>,
     /// Inclusive `[minimum, maximum]` by configuration key.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub parameter_ranges: Option<IndexMap<String, [f64; 2]>>,
+    pub parameter_ranges: Option<crate::json::Table<[f64; 2]>>,
 }
 
 /// One setting of a claim judged over several. It overrides the claim's SUT, baseline and selection keys that it names.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ClaimSetting {
     pub setting_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -75,6 +99,11 @@ pub struct ClaimSetting {
 /// Fields common to every claim.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ClaimBase {
     pub claim_id: String,
     pub description: String,
@@ -88,6 +117,11 @@ pub struct ClaimBase {
 /// Fields common to claims computed from runs.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MeasuredClaim {
     #[serde(flatten)]
     pub base: ClaimBase,
@@ -104,6 +138,11 @@ pub struct MeasuredClaim {
 /// A claim decided by the interval rule: with a `baseline` it compares the two SUTs on the cases in scope, without one it is about the SUT's own values.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct IntervalClaim {
     #[serde(flatten)]
     pub measured: MeasuredClaim,
@@ -133,6 +172,11 @@ pub struct IntervalClaim {
 /// A point check of the measured mean against a fixed reference value.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct PointClaim {
     #[serde(flatten)]
     pub measured: MeasuredClaim,
@@ -142,6 +186,11 @@ pub struct PointClaim {
 /// The outcome a documented comparison records.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum DocumentedOutcome {
     Satisfied,
     Violated,
@@ -160,6 +209,11 @@ impl From<DocumentedOutcome> for ClaimStatus {
 
 /// A documented comparison with prior work.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct Documentation {
     pub outcome: DocumentedOutcome,
     pub comparison: String,
@@ -170,6 +224,11 @@ pub struct Documentation {
 /// A claim adjudicated by documentation; pending without one.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct DocumentedClaim {
     #[serde(flatten)]
     pub base: ClaimBase,
@@ -179,6 +238,7 @@ pub struct DocumentedClaim {
 
 /// An evaluation claim (hypothesis). In JSON, `kind` selects the variant: `point`, `documented`, and otherwise `interval`.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "wasm", derive(tsify::Tsify), serde(untagged))]
 pub enum EvaluationClaim {
     Interval(IntervalClaim),
     Point(PointClaim),
@@ -255,6 +315,11 @@ impl<'de> Deserialize<'de> for EvaluationClaim {
 
 /// An interval together with the outcome it gives at a stricter level.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct SecondaryOutcome {
     pub interval: ConfidenceInterval,
     pub status: ClaimStatus,
@@ -263,6 +328,11 @@ pub struct SecondaryOutcome {
 /// The significance test of a comparison.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum SignificanceTest {
     WilcoxonSignedRank,
     MannWhitneyU,
@@ -271,6 +341,11 @@ pub enum SignificanceTest {
 /// Evidence supporting a claim evaluation.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ClaimEvidence {
     /// Number of observations: paired cases, or cases of the SUT for an absolute or point claim (the smaller sample when independent).
     pub n: usize,
@@ -308,6 +383,11 @@ pub struct ClaimEvidence {
 /// Result of one setting of a claim.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct SettingEvaluation {
     pub setting_id: String,
     pub status: ClaimStatus,
@@ -320,6 +400,11 @@ pub struct SettingEvaluation {
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
 )]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct StatusTallies {
     pub satisfied: usize,
     pub violated: usize,
@@ -330,6 +415,11 @@ pub struct StatusTallies {
 /// Result of evaluating a single claim.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ClaimEvaluation {
     pub claim: EvaluationClaim,
     pub status: ClaimStatus,
@@ -351,6 +441,11 @@ pub struct ClaimEvaluation {
 /// Counts over all claims.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ClaimTotals {
     pub total: usize,
     pub satisfied: usize,
@@ -363,6 +458,11 @@ pub struct ClaimTotals {
 
 /// Summary of all claim evaluations.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ClaimEvaluationSummary {
     pub version: String,
     pub timestamp: String,
