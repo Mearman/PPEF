@@ -427,7 +427,7 @@ async fn aggregate<V: HostValue>(
         &results,
         host.platform().clock.timestamp(),
     );
-    let output = output.unwrap_or_else(|| path.replacen("-results-", "-aggregates-", 1));
+    let output = output.unwrap_or_else(|| aggregates_path(path));
     log.subheader("Writing aggregates...");
     // Anything but the two JSON formats means the default.
     write_json(host, &output, &file, format != Some("json")).await?;
@@ -465,6 +465,16 @@ async fn aggregate<V: HostValue>(
     log.info("");
     log.info("Aggregation completed successfully!");
     Ok(0)
+}
+
+/// Where `aggregate` writes without `-o`: the input's name with `-results-` turned into `-aggregates-`, and otherwise the name with `-aggregates.json` appended, so the input is never the default.
+fn aggregates_path(input: &str) -> String {
+    if input.contains("-results-") {
+        input.replacen("-results-", "-aggregates-", 1)
+    } else {
+        let stem = input.strip_suffix(".json").unwrap_or(input);
+        format!("{stem}-aggregates.json")
+    }
 }
 
 /// The input's path without `.json` and without its `-results` or `-aggregates` part, as the 2.x regular expression `(-aggregates|-results)?(-[^/]*)?\.json$` rewrote it.
