@@ -33,6 +33,11 @@ pub fn document(path: &str) -> Value {
 
 /// Run `actual` on every recorded case of `area` and report all mismatches.
 pub fn replay(area: &str, actual: impl Fn(&Case) -> Value) {
+    replay_with(area, |case| case.expected.clone(), actual);
+}
+
+/// [`replay`] with the recorded expectation passed through `expected` first.
+pub fn replay_with(area: &str, expected: impl Fn(&Case) -> Value, actual: impl Fn(&Case) -> Value) {
     let fixtures: Fixtures =
         serde_json::from_str(&read(&format!("fixtures/recorded/{area}.json"))).unwrap();
     assert!(!fixtures.cases.is_empty(), "no {area} cases");
@@ -41,10 +46,11 @@ pub fn replay(area: &str, actual: impl Fn(&Case) -> Value) {
         .iter()
         .filter_map(|case| {
             let got = actual(case);
-            (!same(&got, &case.expected)).then(|| {
+            let want = expected(case);
+            (!same(&got, &want)).then(|| {
                 format!(
-                    "{} {}\n  expected {}\n  actual   {got}",
-                    case.function, case.name, case.expected
+                    "{} {}\n  expected {want}\n  actual   {got}",
+                    case.function, case.name
                 )
             })
         })
