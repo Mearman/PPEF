@@ -8,7 +8,7 @@ PPEF is written in Rust and is used three ways:
 
 | Package | Install | Guide |
 | --- | --- | --- |
-| Rust crate and native `ppef` command | `cargo add ppef` | `cargo doc --open`, [command line](docs/cli.md) |
+| Rust crate and native `ppef` command | `cargo add ppef` | [Rust](docs/rust.md), [command line](docs/cli.md) |
 | Python package `ppef-eval` (import `ppef`) | `pip install ppef-eval` | [Python](docs/python.md) |
 | npm package `ppef`, for Node and browsers | `npm install ppef` | [JavaScript and TypeScript](docs/javascript.md) |
 
@@ -83,7 +83,7 @@ ppef run experiment.json
 ## Documentation
 
 - [Command line and evaluators](docs/cli.md)
-- [Python](docs/python.md) and [JavaScript and TypeScript](docs/javascript.md)
+- [Rust](docs/rust.md), [Python](docs/python.md) and [JavaScript and TypeScript](docs/javascript.md)
 - [Cross-language specification](spec/README.md): run IDs, module contracts, statistical procedures, conformance vectors
 - [Parity with 2.x](docs/parity.md): what each TypeScript export became and what behaves differently
 - [`ppef.schema.json`](ppef.schema.json): schemas of the configuration and every output, written by `ppef schema -o ppef.schema.json`
@@ -94,6 +94,7 @@ ppef run experiment.json
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
+cargo xtask crate smoke    # packs the crate, installs it and runs docs/rust.md
 cargo xtask python build   # wheel; `smoke` installs it and runs docs/python.md
 cargo xtask npm build      # npm tarball; `smoke` installs it and runs docs/javascript.md
 ```
