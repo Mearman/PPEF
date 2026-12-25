@@ -1,9 +1,12 @@
-pub mod statistical;
 pub mod aggregation;
-pub mod renderers;
+pub mod claims;
 pub mod collector;
+pub mod evaluators;
 pub mod executor;
-pub mod registry;
 pub mod host;
 pub mod json;
+pub mod registry;
+pub mod renderers;
+pub mod robustness;
+pub mod statistical;
 pub mod types;
