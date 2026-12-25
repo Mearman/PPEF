@@ -19,6 +19,8 @@ const TYPESCRIPT: &str = "typescript@6.0.3";
 const SHEBANG: &str = "#!/usr/bin/env node\n";
 /// How long the browser is given to report the page's result: a bound on a hang, far above the page's work of a few runs.
 const BROWSER_LIMIT: Duration = Duration::from_secs(180);
+/// How long the browser's children are given to exit: a bound on a hang, far above the time a killed process takes.
+const RELEASE_LIMIT: Duration = Duration::from_secs(30);
 
 /// Run a task of the package.
 ///
@@ -279,7 +281,21 @@ fn smoke(root: &Path, browser: bool) -> Result<(), String> {
     if browser {
         run_in_browser(&project)?;
     }
-    io(fs::remove_dir_all(&project), &project)
+    remove_when_released(&project)
+}
+
+/// Remove `directory`, trying again while a process of the stopped browser still writes to it or holds a file in it open: killing the browser does not wait for its children.
+fn remove_when_released(directory: &Path) -> Result<(), String> {
+    let started = Instant::now();
+    loop {
+        match fs::remove_dir_all(directory) {
+            Ok(()) => return Ok(()),
+            Err(_) if started.elapsed() < RELEASE_LIMIT => {
+                thread::sleep(Duration::from_millis(100))
+            }
+            Err(error) => return Err(format!("{}: {error}", directory.display())),
+        }
+    }
 }
 
 /// The Chrome or Chromium to drive: `CHROME`, or an installed one.
