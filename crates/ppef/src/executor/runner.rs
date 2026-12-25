@@ -81,7 +81,7 @@ pub struct ExecutorConfig {
     /// Unset, the critical level is never reported.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub memory_critical_threshold_mb: Option<f64>,
-    /// Unset, 80% of 16 GB.
+    /// Unset, 80% of the platform's memory limit, or of 16 GB without one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub memory_emergency_threshold_mb: Option<f64>,
     /// Fail the run during which usage first becomes critical.
@@ -269,7 +269,7 @@ impl<V: HostValue> Executor<V> {
                     critical_threshold_mb: config.memory_critical_threshold_mb,
                     emergency_threshold_mb: config
                         .memory_emergency_threshold_mb
-                        .unwrap_or_else(|| emergency_threshold_mb(None)),
+                        .unwrap_or_else(|| emergency_threshold_mb(platform.memory_limit_mb)),
                     verbose: true,
                 };
                 MemoryMonitor::new(

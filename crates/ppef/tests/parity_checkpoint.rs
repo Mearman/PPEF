@@ -6,7 +6,9 @@ use executor_support::*;
 use futures::executor::block_on;
 use futures::future::LocalBoxFuture;
 use ppef::executor::ExecutorConfig;
-use ppef::executor::checkpoint::{CheckpointData, config_hash, merge_checkpoints};
+use ppef::executor::checkpoint::{
+    CheckpointData, CheckpointManager, config_hash, merge_checkpoints,
+};
 use ppef::executor::platform::{NullLogger, SystemClock};
 use ppef::executor::shard::shard_path;
 use ppef::executor::storage::{
@@ -55,9 +57,20 @@ fn configuration_hashes_match() {
             .collect();
         let config: ExecutorConfig = serde_json::from_value(args["config"].clone()).unwrap();
         let total = usize::try_from(args["totalRuns"].as_u64().unwrap()).unwrap();
+        let hash = config_hash(&suts, &cases, &config, total);
+        assert_eq!(hash, case["expected"]["hash"], "{}", case["name"]);
+        let platform = platform();
+        let storage = FileStorage::new(
+            "unused",
+            Rc::new(NativeFileSystem),
+            Rc::new(SystemClock),
+            Rc::new(NullLogger),
+        );
+        let manager = CheckpointManager::new(Rc::new(storage), &platform);
+        manager.initialize_empty(Some(hash), total, None);
         assert_eq!(
-            config_hash(&suts, &cases, &config, total),
-            case["expected"]["hash"],
+            manager.data().unwrap().config_hash,
+            case["expected"]["initialized"],
             "{}",
             case["name"]
         );
