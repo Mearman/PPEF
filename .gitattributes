@@ -1,0 +1,2 @@
+# Tests compare file text byte for byte, so checkouts must not convert line endings.
+* text=auto eol=lf
