@@ -1,0 +1,342 @@
+{
+	"source": "ppef@2.0.3",
+	"cases": [
+		{
+			"fn": "canonicalize",
+			"name": "value 0",
+			"args": [
+				null
+			],
+			"expected": "null"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 1",
+			"args": [
+				true
+			],
+			"expected": "true"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 2",
+			"args": [
+				false
+			],
+			"expected": "false"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 3",
+			"args": [
+				0
+			],
+			"expected": "0"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 4",
+			"args": [
+				-1.5
+			],
+			"expected": "-1.5"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 5",
+			"args": [
+				1e+21
+			],
+			"expected": "1e+21"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 6",
+			"args": [
+				1e-7
+			],
+			"expected": "1e-7"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 7",
+			"args": [
+				123456789012345680
+			],
+			"expected": "123456789012345680"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 8",
+			"args": [
+				"a\"b\\c\n\u0001é€😀 "
+			],
+			"expected": "\"a\\\"b\\\\c\\n\\u0001é€😀 \""
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 9",
+			"args": [
+				[]
+			],
+			"expected": "[]"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 10",
+			"args": [
+				{}
+			],
+			"expected": "{}"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 11",
+			"args": [
+				[
+					1,
+					[
+						2,
+						{
+							"b": 1,
+							"a": 2
+						}
+					]
+				]
+			],
+			"expected": "[1,[2,{\"a\":2,\"b\":1}]]"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 12",
+			"args": [
+				{
+					"1": 5,
+					"2": 7,
+					"10": 6,
+					"😀": 1,
+					"דּ": 2,
+					"a": 3,
+					"A": 4
+				}
+			],
+			"expected": "{\"1\":5,\"10\":6,\"2\":7,\"A\":4,\"a\":3,\"😀\":1,\"דּ\":2}"
+		},
+		{
+			"fn": "canonicalize",
+			"name": "value 13",
+			"args": [
+				{
+					"z": {
+						"y": {
+							"x": null
+						}
+					}
+				}
+			],
+			"expected": "{\"z\":{\"y\":{\"x\":null}}}"
+		},
+		{
+			"fn": "generateRunId",
+			"name": "inputs 0",
+			"args": [
+				{
+					"sutId": "sut-a",
+					"caseId": "case-1"
+				}
+			],
+			"expected": "0728aed005d1fc42"
+		},
+		{
+			"fn": "generateRunId",
+			"name": "inputs 1",
+			"args": [
+				{
+					"sutId": "sut-a",
+					"caseId": "case-1",
+					"seed": 42
+				}
+			],
+			"expected": "25c905a65e7a7225"
+		},
+		{
+			"fn": "generateRunId",
+			"name": "inputs 2",
+			"args": [
+				{
+					"sutId": "sut-a",
+					"caseId": "case-1",
+					"seed": 42,
+					"repetition": 0
+				}
+			],
+			"expected": "b7301445f17a0349"
+		},
+		{
+			"fn": "generateRunId",
+			"name": "inputs 3",
+			"args": [
+				{
+					"sutId": "sut-a",
+					"caseId": "case-1",
+					"seed": 43.5,
+					"repetition": 3,
+					"configHash": "abcd1234"
+				}
+			],
+			"expected": "ae921dede1c76028"
+		},
+		{
+			"fn": "generateRunId",
+			"name": "inputs 4",
+			"args": [
+				{
+					"sutId": "ü",
+					"caseId": "\"",
+					"seed": -7,
+					"repetition": 1
+				}
+			],
+			"expected": "20d62cb6275ff098"
+		},
+		{
+			"fn": "generateConfigHash",
+			"name": "config 0",
+			"args": [
+				{}
+			],
+			"expected": "44136fa3"
+		},
+		{
+			"fn": "generateConfigHash",
+			"name": "config 1",
+			"args": [
+				{
+					"b": 2,
+					"a": 1
+				}
+			],
+			"expected": "43258cff"
+		},
+		{
+			"fn": "generateConfigHash",
+			"name": "config 2",
+			"args": [
+				{
+					"nested": {
+						"d": [
+							1,
+							2
+						],
+						"c": "x"
+					},
+					"n": 0.1
+				}
+			],
+			"expected": "80ec3521"
+		},
+		{
+			"fn": "validateRunId",
+			"name": "match",
+			"args": [
+				"25c905a65e7a7225",
+				{
+					"sutId": "sut-a",
+					"caseId": "case-1",
+					"seed": 42
+				}
+			],
+			"expected": true
+		},
+		{
+			"fn": "validateRunId",
+			"name": "mismatch",
+			"args": [
+				"0000000000000000",
+				{
+					"sutId": "sut-a",
+					"caseId": "case-1",
+					"seed": 42
+				}
+			],
+			"expected": false
+		},
+		{
+			"fn": "parseRunId",
+			"name": "\"0123456789abcdef\"",
+			"args": [
+				"0123456789abcdef"
+			],
+			"expected": {
+				"valid": true,
+				"length": 16
+			}
+		},
+		{
+			"fn": "parseRunId",
+			"name": "\"0123456789ABCDEF\"",
+			"args": [
+				"0123456789ABCDEF"
+			],
+			"expected": {
+				"valid": true,
+				"length": 16
+			}
+		},
+		{
+			"fn": "parseRunId",
+			"name": "\"0123456789abcde\"",
+			"args": [
+				"0123456789abcde"
+			],
+			"expected": {
+				"valid": false,
+				"length": 15
+			}
+		},
+		{
+			"fn": "parseRunId",
+			"name": "\"0123456789abcdefg\"",
+			"args": [
+				"0123456789abcdefg"
+			],
+			"expected": {
+				"valid": false,
+				"length": 17
+			}
+		},
+		{
+			"fn": "parseRunId",
+			"name": "\"zzzzzzzzzzzzzzzz\"",
+			"args": [
+				"zzzzzzzzzzzzzzzz"
+			],
+			"expected": {
+				"valid": false,
+				"length": 16
+			}
+		},
+		{
+			"fn": "parseRunId",
+			"name": "\"\"",
+			"args": [
+				""
+			],
+			"expected": {
+				"valid": false,
+				"length": 0
+			}
+		},
+		{
+			"fn": "parseRunId",
+			"name": "\"éééééééé\"",
+			"args": [
+				"éééééééé"
+			],
+			"expected": {
+				"valid": false,
+				"length": 8
+			}
+		}
+	]
+}
