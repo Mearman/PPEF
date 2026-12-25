@@ -28,7 +28,7 @@ pub use config::{
 pub use host::{CliHost, Console, ModuleLoader, ModuleRequest, ShardRunner, module_load_error};
 #[cfg(not(target_arch = "wasm32"))]
 pub use native::{NativeHost, StdConsole};
-pub use run::{ResultFile, WorkerJob, run_worker};
+pub use run::{ResultFile, WorkerJob, load_definitions, run_worker, worker_job};
 
 pub(crate) use config::experiment_schema;
 
