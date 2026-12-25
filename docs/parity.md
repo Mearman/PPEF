@@ -85,6 +85,12 @@ Every function, constant and type keeps its name in Rust case under `ppef::stati
 | `createPerturbation`, `getPerturbation`, `PERTURBATIONS`, the four built-in perturbations | `ppef::robustness` |
 | `JsonSchemaValidator`, `createValidator`, `formatValidationErrors` | `schemas::JsonSchemaCompiler` |
 
+## Not carried over
+
+- The `examples/` programs: they were TypeScript and Python source. The programs in [rust.md](rust.md), [python.md](python.md) and [javascript.md](javascript.md) replace them and are run in CI.
+- Release on merge (semantic-release): publishing is the `Release` workflow, started by hand.
+- The hand-written Python package: `ppef-eval` is a binding of the same crate, described in [python.md](python.md).
+
 ## Behaviour that differs
 
 Fixed rather than reproduced:
