@@ -303,20 +303,22 @@ fn without_stamps(text: &str) -> String {
     String::from_utf8(out).unwrap()
 }
 
-/// Remove what differs from one execution to the next.
+/// Remove what differs from one execution to the next. A metric may share a name with a provenance field, so those are removed only from `provenance`.
 fn scrub_json(value: &mut Value) {
     match value {
         Value::Object(map) => {
-            for key in [
-                "timestamp",
-                "executionTimeMs",
-                "peakMemoryBytes",
-                "finalMemoryBytes",
-                "runtime",
-                "gitCommit",
-                "dirty",
-            ] {
-                map.shift_remove(key);
+            map.shift_remove("timestamp");
+            if let Some(Value::Object(provenance)) = map.get_mut("provenance") {
+                for key in [
+                    "executionTimeMs",
+                    "peakMemoryBytes",
+                    "finalMemoryBytes",
+                    "runtime",
+                    "gitCommit",
+                    "dirty",
+                ] {
+                    provenance.shift_remove(key);
+                }
             }
             map.values_mut().for_each(scrub_json);
         }
@@ -324,6 +326,26 @@ fn scrub_json(value: &mut Value) {
         Value::String(text) => *text = without_stamps(text),
         _ => {}
     }
+}
+
+/// Remove every value of `keys` from a JSON file's content.
+fn without_keys(content: &str, keys: &[&str]) -> String {
+    fn remove(value: &mut Value, keys: &[&str]) {
+        match value {
+            Value::Object(map) => {
+                for key in keys {
+                    map.shift_remove(*key);
+                }
+                map.values_mut().for_each(|entry| remove(entry, keys));
+            }
+            Value::Array(items) => items.iter_mut().for_each(|item| remove(item, keys)),
+            _ => {}
+        }
+    }
+    let (layout, body) = content.split_once('\n').unwrap();
+    let mut value: Value = serde_json::from_str(body).unwrap();
+    remove(&mut value, keys);
+    format!("{layout}\n{value:#}")
 }
 
 /// A file's content with its volatile parts removed; JSON keeps its key order and whether it was indented.
@@ -531,18 +553,49 @@ fn diverge(name: &str, want: &mut Outcome, got: &mut Outcome) {
             }
         }
         // 2.0.3 workers ignored the metrics extractor, so their results had no metrics.
-        "run workers" | "run bare form" => {
+        "run workers" | "run bare form" | "run sut config workers" => {
             assert!(
                 got.stdout.contains("  length: mean=11.00, std=0.00"),
                 "{}",
                 got.stdout
             );
+            // They also lost each subject's configuration.
+            let configured = name == "run sut config workers";
+            if configured {
+                assert!(
+                    got.files
+                        .values()
+                        .any(|content| content.contains("\"limit\": 3"))
+                );
+            }
+            let mut derived = vec!["metrics", "metricCoverage", "comparisons"];
+            if configured {
+                derived.push("config");
+            }
             for outcome in [want, got] {
                 outcome.stdout = outcome
                     .stdout
                     .replace("\n  length: mean=11.00, std=0.00", "");
-                outcome.files.clear();
+                for content in outcome.files.values_mut() {
+                    *content = without_keys(content, &derived);
+                }
             }
+        }
+        // `ppef run` ignored `output.format`, because the flag it did not get had a default.
+        "run configured format" => {
+            for content in want.files.values_mut() {
+                *content = content.replacen("pretty\n", "compact\n", 1);
+            }
+        }
+        // 2.0.3 planned binary subjects as modules, and one repetition whatever the configuration said.
+        "plan binary sut" => {
+            assert_eq!(got.exit, 0, "{}", got.stdout);
+            assert!(
+                got.stdout.contains("Total planned runs: 3"),
+                "{}",
+                got.stdout
+            );
+            *want = got.clone();
         }
         _ => {}
     }
@@ -654,6 +707,7 @@ fn written_files_satisfy_their_definitions() {
     let cases: Vec<Case> = parity_support::from(&fixtures["cases"]);
     let schema = ppef_schema();
     let validator = |name: &str| JsonSchemaCompiler.compile(&schema["$defs"][name]).unwrap();
+    let old = document("fixtures/recorded/cli-schema-2.0.3.json")["cases"][0]["expected"].clone();
     let case = cases.iter().find(|c| c.name == "run evaluators").unwrap();
     let (outcome, directory) = execute(case, &shared);
     let mut checked = 0;
@@ -670,10 +724,69 @@ fn written_files_satisfy_their_definitions() {
         };
         let errors = validator(name).validate(&value);
         assert!(errors.is_empty(), "{name}: {errors:?}");
+        let published = JsonSchemaCompiler.compile(&old["$defs"][name]).unwrap();
+        // 2.0.3 wrote `count` in a results file although its own definition refused it.
+        let mut as_published = value.clone();
+        if name == "ResultBatch" {
+            as_published.as_object_mut().unwrap().shift_remove("count");
+        }
+        let errors = published.validate(&as_published);
+        assert!(errors.is_empty(), "2.0.3 {name}: {errors:?}");
+
+        // The definition refuses a document missing a required field or holding the wrong type.
+        let required = schema["$defs"][name]["required"][0].as_str().unwrap();
+        let mut missing = value.clone();
+        missing.as_object_mut().unwrap().shift_remove(required);
+        assert!(!validator(name).validate(&missing).is_empty(), "{name}");
+        let mut mistyped = value.clone();
+        mistyped[required] = json!(true);
+        assert!(!validator(name).validate(&mistyped).is_empty(), "{name}");
         checked += 1;
     }
     assert_eq!(checked, 4);
     std::fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn evaluator_definitions_keep_the_2_0_3_verdicts() {
+    let old = document("fixtures/recorded/cli-schema-2.0.3.json")["cases"][0]["expected"].clone();
+    let new = ppef_schema();
+    let fixtures = document("fixtures/recorded/evaluators-schemas.json");
+    let mut checked = 0;
+    let mut disagreements = Vec::new();
+    for (kind, name) in [
+        ("claims", "ClaimsEvaluatorConfig"),
+        ("metrics", "MetricsEvaluatorConfig"),
+        ("robustness", "RobustnessEvaluatorConfig"),
+        ("exploratory", "ExploratoryEvaluatorConfig"),
+        ("custom", "CustomEvaluatorConfig"),
+    ] {
+        let compile = |schema: &Value| JsonSchemaCompiler.compile(&schema["$defs"][name]).unwrap();
+        let (old, new) = (compile(&old), compile(&new));
+        for case in fixtures["cases"].as_array().unwrap() {
+            if case["args"]["schema"] != kind {
+                continue;
+            }
+            let config = &case["args"]["config"];
+            let (was, is) = (old.validate(config), new.validate(config));
+            checked += 1;
+            if was.is_empty() != is.is_empty() {
+                disagreements.push(format!("{}: {config} was {was:?}, is {is:?}", case["name"]));
+            }
+        }
+    }
+    assert!(checked > 0);
+    assert!(
+        disagreements.is_empty(),
+        "{} of {checked}:\n{}",
+        disagreements.len(),
+        disagreements
+            .iter()
+            .take(8)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
 }
 
 /// The native binary with a program as the subject and JSON files for the case and metrics, run on its own worker threads.
