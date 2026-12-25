@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/ppef"]
+members = ["crates/ppef", "crates/ppef-python", "crates/ppef-wasm", "xtask"]
 
 [workspace.package]
 version = "3.0.0"

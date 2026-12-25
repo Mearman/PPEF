@@ -549,6 +549,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ppef-python"
+version = "3.0.0"
+dependencies = [
+ "ppef",
+]
+
+[[package]]
+name = "ppef-wasm"
+version = "3.0.0"
+dependencies = [
+ "ppef",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1070,6 +1084,10 @@ checksum = "3949bd5b99cafdf1c7ca86b43ca564028dfe27d66958f2470940f73d86d75b37"
 dependencies = [
  "windows-link",
 ]
+
+[[package]]
+name = "xtask"
+version = "0.0.0"
 
 [[package]]
 name = "zerocopy"
