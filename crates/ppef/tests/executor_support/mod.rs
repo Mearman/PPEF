@@ -147,6 +147,7 @@ pub fn platform() -> Platform {
         memory: Some(Rc::new(FixedMemory(100.0))),
         schemas: Some(Rc::new(MiniSchemas)),
         logger: Rc::new(NullLogger),
+        memory_limit_mb: None,
     }
 }
 

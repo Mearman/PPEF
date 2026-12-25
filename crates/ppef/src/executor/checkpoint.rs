@@ -304,7 +304,7 @@ impl CheckpointManager {
         };
     }
 
-    /// Start a new checkpoint in memory. `hash` is that of [`config_hash`], or `None` while it is unknown.
+    /// Start a new checkpoint in memory. `hash` is that of [`config_hash`], or `None` while it is unknown; with no runs it stays unknown.
     pub fn initialize_empty(
         &self,
         hash: Option<String>,
@@ -313,7 +313,7 @@ impl CheckpointManager {
     ) {
         let empty = CheckpointData::empty(&self.clock.timestamp());
         let data = CheckpointData {
-            config_hash: hash.unwrap_or(empty.config_hash),
+            config_hash: hash.filter(|_| total_runs > 0).unwrap_or(empty.config_hash),
             total_planned: total_runs,
             git_commit,
             worker_index: self.worker_index,

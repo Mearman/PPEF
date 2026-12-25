@@ -9,7 +9,8 @@ use futures::future::LocalBoxFuture;
 use super::platform::Platform;
 use super::resources::{DEFAULT_RESOURCE_SHARE, calculate_resources_sync, worker_count};
 use super::runner::{
-    Definitions, ExecutionSummary, Executor, ExecutorConfig, ExecutorError, PlannedRun, RunObserver,
+    Definitions, ExecutionSummary, Executor, ExecutorConfig, ExecutorError, PlannedRun, RunError,
+    RunObserver,
 };
 use super::shard::{Shard, ShardResponse, combine_shards, shard_runs};
 use crate::host::{HostResult, HostValue};
@@ -46,13 +47,40 @@ fn run_shard<V: HostValue>(
     }
 }
 
+/// A failed thread sends no summary, but the results it had already sent stand.
+fn keep_received(
+    shard: &Shard,
+    response: ShardResponse,
+    received: &[EvaluationResult],
+) -> ShardResponse {
+    let ShardResponse::Error { error } = response else {
+        return response;
+    };
+    let mut results = Vec::new();
+    let mut errors = Vec::new();
+    for run in &shard.runs {
+        match received
+            .iter()
+            .find(|result| result.run.run_id == run.run_id)
+        {
+            Some(result) => results.push(result.clone()),
+            None => errors.push(RunError {
+                run_id: run.run_id.clone(),
+                error: error.clone(),
+            }),
+        }
+    }
+    ShardResponse::Done { results, errors }
+}
+
 /// Run `planned` (or the whole plan) on `threads` threads, by default 75% of the processors and never more than that.
 ///
 /// `factory` builds the definitions once per thread, and once on the calling thread for planning; `platform` builds each thread's environment. `on_result` is called on the calling thread as results arrive.
-/// A failure of a whole thread, including a failed run with `continue_on_error` off, is recorded against each run of its shard.
+/// A failure of a whole thread, including a failed run with `continue_on_error` off, is recorded against each run of its shard that had not produced a result.
+/// An error of `on_result` is recorded against its run, which keeps its result.
 ///
 /// # Errors
-/// Returns the error of the factory, of the executor's construction, or of `on_result`.
+/// Returns the error of the factory or of the executor's construction.
 pub fn run_threaded<V: HostValue>(
     config: &ExecutorConfig,
     factory: &(dyn Fn() -> HostResult<Definitions<V>> + Send + Sync),
@@ -81,7 +109,8 @@ pub fn run_threaded<V: HostValue>(
         concurrency: None,
         ..config.clone()
     };
-    let mut observer_error = None;
+    let mut received: Vec<EvaluationResult> = Vec::new();
+    let mut observer_errors = Vec::new();
     let responses = std::thread::scope(|scope| {
         let (sender, receiver) = mpsc::channel();
         let workers: Vec<_> = shards
@@ -94,9 +123,13 @@ pub fn run_threaded<V: HostValue>(
             .collect();
         drop(sender);
         for result in receiver {
-            if observer_error.is_none() {
-                observer_error = on_result(&result).err();
+            if let Err(error) = on_result(&result) {
+                observer_errors.push(RunError {
+                    run_id: result.run.run_id.clone(),
+                    error: error.0,
+                });
             }
+            received.push(result);
         }
         workers
             .into_iter()
@@ -107,10 +140,23 @@ pub fn run_threaded<V: HostValue>(
             })
             .collect::<Vec<_>>()
     });
-    if let Some(error) = observer_error {
-        return Err(ExecutorError::Run(error));
-    }
+    let responses = shards
+        .iter()
+        .zip(responses)
+        .map(|(shard, response)| keep_received(shard, response, &received))
+        .collect();
     let mut summary = combine_shards(&shards, responses, start.elapsed().as_secs_f64() * 1000.0);
+    for failure in observer_errors {
+        if summary
+            .results
+            .iter()
+            .any(|result| result.run.run_id == failure.run_id)
+        {
+            summary.successful_runs -= 1;
+        }
+        summary.failed_runs += 1;
+        summary.errors.push(failure);
+    }
     executor.record_failures(&mut summary, planned, &definitions.suts, &definitions.cases);
     Ok(summary)
 }

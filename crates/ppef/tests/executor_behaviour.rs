@@ -357,3 +357,128 @@ fn the_native_environment_reports_this_process() {
     let limits = ppef::executor::resources::calculate_resources_sync(1.0);
     assert!(limits.max_workers > 0 && limits.max_memory_mb > 0);
 }
+
+/// One thread, a passing subject and then a failing one.
+fn pass_then_fail() -> ppef::host::HostResult<Definitions<Value>> {
+    Ok(Definitions {
+        suts: vec![
+            sut("good", json!({"value": {}})),
+            sut("bad", json!({"kind": "throw", "message": "boom"})),
+        ],
+        cases: vec![case("a")],
+        metrics: Rc::new(NumericFields),
+    })
+}
+
+#[test]
+fn a_stopped_thread_keeps_the_results_it_had_sent() {
+    let config = ExecutorConfig {
+        continue_on_error: false,
+        ..ExecutorConfig::default()
+    };
+    let mut observed = Vec::new();
+    let summary = run_threaded(
+        &config,
+        &pass_then_fail,
+        &platform,
+        Some(1),
+        None,
+        |result| {
+            observed.push(result.run.sut.clone());
+            Ok(())
+        },
+    )
+    .unwrap();
+    assert_eq!(observed, ["good"]);
+    assert_eq!(
+        (
+            summary.successful_runs,
+            summary.failed_runs,
+            summary.results.len()
+        ),
+        (1, 1, 2)
+    );
+    assert_eq!(summary.results[0].error, None);
+    assert_eq!(summary.errors[0].run_id, summary.results[1].run.run_id);
+}
+
+#[test]
+fn a_failing_observer_fails_its_run_and_keeps_the_summary() {
+    let summary = run_threaded(
+        &ExecutorConfig::default(),
+        &pass_then_fail,
+        &platform,
+        Some(1),
+        None,
+        |_| Err(ppef::host::HostError("disk full".to_owned())),
+    )
+    .unwrap();
+    assert_eq!(
+        (
+            summary.successful_runs,
+            summary.failed_runs,
+            summary.results.len()
+        ),
+        (0, 2, 2)
+    );
+    assert!(
+        summary
+            .errors
+            .iter()
+            .any(|failure| failure.error == "disk full")
+    );
+}
+
+#[test]
+fn the_platform_memory_limit_sets_the_emergency_threshold() {
+    let limited = Platform {
+        memory_limit_mb: Some(100.0),
+        ..platform()
+    };
+    let summary = run(
+        ExecutorConfig::default(),
+        limited,
+        &definitions(json!({}), &["a"]),
+    );
+    assert_eq!(
+        summary.errors[0].error,
+        "Memory at emergency level before execution. Aborting."
+    );
+}
+
+#[test]
+fn checkpoint_edge_cases() {
+    let platform = platform();
+    let directory = scratch();
+    let definitions = definitions(json!({"value": {}}), &["a", "b", "c"]);
+    let results = run(ExecutorConfig::default(), platform.clone(), &definitions).results;
+
+    let path = directory.join("shard.json");
+    let manager = file_manager(&path, &platform).for_worker(2, 4);
+    manager.merge_results(&results[..2]);
+    manager.merge_results(&results[..2]);
+    let data = manager.data().unwrap();
+    assert_eq!(
+        (
+            data.completed_run_ids.len(),
+            data.worker_index,
+            data.total_workers
+        ),
+        (2, Some(2), Some(4))
+    );
+    manager.initialize_empty(None, 3, None);
+    manager.merge_results(&results[..2]);
+    assert_eq!(manager.progress().percent, 67.0);
+
+    std::fs::write(&path, "not json").unwrap();
+    assert!(!block_on(manager.load()));
+    block_on(manager.save_incremental(&results[0])).unwrap();
+    assert!(block_on(manager.load()));
+    assert_eq!(manager.data().unwrap().worker_index, Some(2));
+
+    // A directory cannot be written as a file.
+    let unwritable = file_manager(&directory, &platform);
+    assert!(block_on(unwritable.save_incremental(&results[0])).is_err());
+    unwritable.merge_results(&results);
+    block_on(unwritable.save());
+}

@@ -101,6 +101,8 @@ pub struct Platform {
     /// Required only when a JSON schema is configured.
     pub schemas: Option<Rc<dyn SchemaCompiler>>,
     pub logger: Rc<dyn Logger>,
+    /// The memory limit of the process in megabytes, from which the default emergency threshold derives; 2.x read it from `MEMORY_LIMIT_MB`.
+    pub memory_limit_mb: Option<f64>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -243,6 +245,9 @@ mod native {
                 memory: Some(Rc::new(SysinfoMemoryProbe::new())),
                 schemas: None,
                 logger: Rc::new(StderrLogger),
+                memory_limit_mb: std::env::var("MEMORY_LIMIT_MB")
+                    .ok()
+                    .and_then(|limit| limit.trim().parse().ok()),
             }
         }
     }
