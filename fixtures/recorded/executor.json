@@ -1,0 +1,3503 @@
+{
+	"source": "ppef@2.0.3",
+	"cases": [
+		{
+			"fn": "execute",
+			"name": "two by two with repetitions",
+			"args": {
+				"config": {
+					"repetitions": 2,
+					"seedBase": 7
+				},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					},
+					{
+						"registration": {
+							"id": "b",
+							"name": "SUT b",
+							"version": "1.0.0",
+							"role": "baseline",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"x": 1
+						}
+					},
+					{
+						"case": {
+							"caseId": "c2",
+							"caseClass": "test",
+							"name": "c2",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c2"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "491ab58894fb6262",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 7
+					},
+					{
+						"runId": "01a3e2ce31507c71",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 1,
+						"seed": 8
+					},
+					{
+						"runId": "4e6d022a3b69901c",
+						"sutId": "a",
+						"caseId": "c2",
+						"repetition": 0,
+						"seed": 7
+					},
+					{
+						"runId": "f01db20ebd1c1dbb",
+						"sutId": "a",
+						"caseId": "c2",
+						"repetition": 1,
+						"seed": 8
+					},
+					{
+						"runId": "98e10ca5e094d06a",
+						"sutId": "b",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 7
+					},
+					{
+						"runId": "d7dc938625997d26",
+						"sutId": "b",
+						"caseId": "c1",
+						"repetition": 1,
+						"seed": 8
+					},
+					{
+						"runId": "c5cfbd60bad869d2",
+						"sutId": "b",
+						"caseId": "c2",
+						"repetition": 0,
+						"seed": 7
+					},
+					{
+						"runId": "8e2dc2bc98a5d9f9",
+						"sutId": "b",
+						"caseId": "c2",
+						"repetition": 1,
+						"seed": 8
+					}
+				],
+				"totalRuns": 8,
+				"successfulRuns": 8,
+				"failedRuns": 0,
+				"errors": [],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "491ab58894fb6262",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 7,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "01a3e2ce31507c71",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 8,
+								"repetition": 1
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "4e6d022a3b69901c",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c2",
+								"caseClass": "test",
+								"config": {},
+								"seed": 7,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "f01db20ebd1c1dbb",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c2",
+								"caseClass": "test",
+								"config": {},
+								"seed": 8,
+								"repetition": 1
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "98e10ca5e094d06a",
+								"sut": "b",
+								"sutRole": "baseline",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 7,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "d7dc938625997d26",
+								"sut": "b",
+								"sutRole": "baseline",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 8,
+								"repetition": 1
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "c5cfbd60bad869d2",
+								"sut": "b",
+								"sutRole": "baseline",
+								"sutVersion": "1.0.0",
+								"caseId": "c2",
+								"caseClass": "test",
+								"config": {},
+								"seed": 7,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "8e2dc2bc98a5d9f9",
+								"sut": "b",
+								"sutRole": "baseline",
+								"sutVersion": "1.0.0",
+								"caseId": "c2",
+								"caseClass": "test",
+								"config": {},
+								"seed": 8,
+								"repetition": 1
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					}
+				],
+				"observed": [
+					"491ab58894fb6262",
+					"01a3e2ce31507c71",
+					"4e6d022a3b69901c",
+					"f01db20ebd1c1dbb",
+					"98e10ca5e094d06a",
+					"d7dc938625997d26",
+					"c5cfbd60bad869d2",
+					"8e2dc2bc98a5d9f9"
+				],
+				"progress": [
+					{
+						"total": 8,
+						"completed": 1,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					},
+					{
+						"total": 8,
+						"completed": 2,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c1",
+						"currentRepetition": 1
+					},
+					{
+						"total": 8,
+						"completed": 3,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c2",
+						"currentRepetition": 0
+					},
+					{
+						"total": 8,
+						"completed": 4,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c2",
+						"currentRepetition": 1
+					},
+					{
+						"total": 8,
+						"completed": 5,
+						"failed": 0,
+						"currentSut": "b",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					},
+					{
+						"total": 8,
+						"completed": 6,
+						"failed": 0,
+						"currentSut": "b",
+						"currentCase": "c1",
+						"currentRepetition": 1
+					},
+					{
+						"total": 8,
+						"completed": 7,
+						"failed": 0,
+						"currentSut": "b",
+						"currentCase": "c2",
+						"currentRepetition": 0
+					},
+					{
+						"total": 8,
+						"completed": 8,
+						"failed": 0,
+						"currentSut": "b",
+						"currentCase": "c2",
+						"currentRepetition": 1
+					}
+				],
+				"received": [
+					{
+						"sut": "a",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "a",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "a",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c2"
+							}
+						}
+					},
+					{
+						"sut": "a",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c2"
+							}
+						}
+					},
+					{
+						"sut": "b",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "b",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "b",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c2"
+							}
+						}
+					},
+					{
+						"sut": "b",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c2"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "config is merged and flattened",
+			"args": {
+				"config": {},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {
+								"k": 1,
+								"nested": {
+									"b": [
+										1,
+										2.5
+									],
+									"a": null
+								},
+								"flag": true,
+								"none": null,
+								"s": "x"
+							},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {},
+							"expectedOutput": {
+								"labels": {
+									"a": 1
+								}
+							}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {}
+					}
+				],
+				"planned": [
+					{
+						"from": 0,
+						"set": {
+							"config": {
+								"flag": false,
+								"added": [
+									1
+								]
+							}
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 1,
+				"successfulRuns": 1,
+				"failedRuns": 0,
+				"errors": [],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "3c64ae770993847f",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"config": {
+									"k": 1,
+									"nested": "{\"b\":[1,2.5],\"a\":null}",
+									"flag": false,
+									"none": null,
+									"s": "x",
+									"added": "[1]"
+								},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": true,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					}
+				],
+				"observed": [
+					"3c64ae770993847f"
+				],
+				"progress": [
+					{
+						"total": 1,
+						"completed": 1,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "a",
+						"inputs": {
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "null expander takes the resource",
+			"args": {
+				"config": {},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"expander": null,
+							"seeds": [
+								"a"
+							],
+							"input": "replaced"
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 1,
+				"successfulRuns": 1,
+				"failedRuns": 0,
+				"errors": [],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "3c64ae770993847f",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					}
+				],
+				"observed": [
+					"3c64ae770993847f"
+				],
+				"progress": [
+					{
+						"total": 1,
+						"completed": 1,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "a",
+						"inputs": {
+							"expander": {
+								"name": "c1"
+							},
+							"seeds": [
+								"a"
+							],
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "non-null expander is kept",
+			"args": {
+				"config": {},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"expander": "own"
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 1,
+				"successfulRuns": 1,
+				"failedRuns": 0,
+				"errors": [],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "3c64ae770993847f",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					}
+				],
+				"observed": [
+					"3c64ae770993847f"
+				],
+				"progress": [
+					{
+						"total": 1,
+						"completed": 1,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "a",
+						"inputs": {
+							"expander": "own",
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "failures are recorded",
+			"args": {
+				"config": {},
+				"suts": [
+					{
+						"registration": {
+							"id": "ok",
+							"name": "SUT ok",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					},
+					{
+						"registration": {
+							"id": "boom",
+							"name": "SUT boom",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "throw",
+							"message": "boom"
+						}
+					},
+					{
+						"registration": {
+							"id": "late",
+							"name": "SUT late",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "throw",
+							"message": "Timeout upstream"
+						}
+					},
+					{
+						"registration": {
+							"id": "factory",
+							"name": "SUT factory",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "factoryThrow",
+							"message": "no instance"
+						}
+					},
+					{
+						"registration": {
+							"id": "metrics",
+							"name": "SUT metrics",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"metricsError": "bad metrics"
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "7e8d21cf5d22d2d6",
+						"sutId": "ok",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "f91fb55ed3060ecf",
+						"sutId": "boom",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "f64db7a0a60e0037",
+						"sutId": "late",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "e928b8c5db763d00",
+						"sutId": "factory",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "cd6c1461b21eb251",
+						"sutId": "metrics",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 5,
+				"successfulRuns": 1,
+				"failedRuns": 4,
+				"errors": [
+					{
+						"runId": "f91fb55ed3060ecf",
+						"error": "boom"
+					},
+					{
+						"runId": "f64db7a0a60e0037",
+						"error": "Timeout upstream"
+					},
+					{
+						"runId": "e928b8c5db763d00",
+						"error": "no instance"
+					},
+					{
+						"runId": "cd6c1461b21eb251",
+						"error": "bad metrics"
+					}
+				],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "7e8d21cf5d22d2d6",
+								"sut": "ok",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "f91fb55ed3060ecf",
+								"sut": "boom",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": false,
+								"valid": false,
+								"matchesExpected": null,
+								"failureType": "exception"
+							},
+							"outputs": {},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "boom"
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "f64db7a0a60e0037",
+								"sut": "late",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": false,
+								"valid": false,
+								"matchesExpected": null,
+								"failureType": "timeout"
+							},
+							"outputs": {},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "Timeout upstream"
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "e928b8c5db763d00",
+								"sut": "factory",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": false,
+								"valid": false,
+								"matchesExpected": null,
+								"failureType": "exception"
+							},
+							"outputs": {},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "no instance"
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "cd6c1461b21eb251",
+								"sut": "metrics",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": false,
+								"valid": false,
+								"matchesExpected": null,
+								"failureType": "exception"
+							},
+							"outputs": {},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "bad metrics"
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp"
+						]
+					}
+				],
+				"observed": [
+					"7e8d21cf5d22d2d6"
+				],
+				"progress": [
+					{
+						"total": 5,
+						"completed": 1,
+						"failed": 0,
+						"currentSut": "ok",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "ok",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "boom",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "late",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "metrics",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "loader failure",
+			"args": {
+				"config": {},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {},
+						"loadError": "cannot load"
+					},
+					{
+						"case": {
+							"caseId": "c2",
+							"caseClass": "test",
+							"name": "c2",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c2"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "c68c3a6f9a24e148",
+						"sutId": "a",
+						"caseId": "c2",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 2,
+				"successfulRuns": 1,
+				"failedRuns": 1,
+				"errors": [
+					{
+						"runId": "3c64ae770993847f",
+						"error": "cannot load"
+					}
+				],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "c68c3a6f9a24e148",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c2",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "3c64ae770993847f",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": false,
+								"valid": false,
+								"matchesExpected": null,
+								"failureType": "exception"
+							},
+							"outputs": {},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "cannot load"
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp"
+						]
+					}
+				],
+				"observed": [
+					"c68c3a6f9a24e148"
+				],
+				"progress": [
+					{
+						"total": 2,
+						"completed": 1,
+						"failed": 1,
+						"currentSut": "a",
+						"currentCase": "c2",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "a",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c2"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "run timeout",
+			"args": {
+				"config": {
+					"timeoutMs": 20
+				},
+				"suts": [
+					{
+						"registration": {
+							"id": "slow",
+							"name": "SUT slow",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {},
+							"delay": 400
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "1e12b73b95f3ba87",
+						"sutId": "slow",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 1,
+				"successfulRuns": 0,
+				"failedRuns": 1,
+				"errors": [
+					{
+						"runId": "1e12b73b95f3ba87",
+						"error": "Timeout after 20ms"
+					}
+				],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "1e12b73b95f3ba87",
+								"sut": "slow",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": false,
+								"valid": false,
+								"matchesExpected": null,
+								"failureType": "timeout"
+							},
+							"outputs": {},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "Timeout after 20ms"
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp"
+						]
+					}
+				],
+				"observed": [],
+				"progress": [],
+				"received": [
+					{
+						"sut": "slow",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "load timeout is an exception",
+			"args": {
+				"config": {
+					"timeoutMs": 20
+				},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {},
+						"loadDelay": 400
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 1,
+				"successfulRuns": 0,
+				"failedRuns": 1,
+				"errors": [
+					{
+						"runId": "3c64ae770993847f",
+						"error": "Resource loading timeout after 20ms"
+					}
+				],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "3c64ae770993847f",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": false,
+								"valid": false,
+								"matchesExpected": null,
+								"failureType": "exception"
+							},
+							"outputs": {},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "Resource loading timeout after 20ms"
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp"
+						]
+					}
+				],
+				"observed": [],
+				"progress": [],
+				"received": []
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "stop on first failure",
+			"args": {
+				"config": {
+					"continueOnError": false
+				},
+				"suts": [
+					{
+						"registration": {
+							"id": "boom",
+							"name": "SUT boom",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "throw",
+							"message": "boom"
+						}
+					},
+					{
+						"registration": {
+							"id": "ok",
+							"name": "SUT ok",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "f91fb55ed3060ecf",
+						"sutId": "boom",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "7e8d21cf5d22d2d6",
+						"sutId": "ok",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"rejected": "boom"
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "observer failure keeps the result",
+			"args": {
+				"config": {},
+				"failResultAt": 0,
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					},
+					{
+						"registration": {
+							"id": "b",
+							"name": "SUT b",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "5b22367a22f0311c",
+						"sutId": "b",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 2,
+				"successfulRuns": 1,
+				"failedRuns": 1,
+				"errors": [
+					{
+						"runId": "3c64ae770993847f",
+						"error": "observer failed"
+					}
+				],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "3c64ae770993847f",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "5b22367a22f0311c",
+								"sut": "b",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					}
+				],
+				"observed": [
+					"5b22367a22f0311c"
+				],
+				"progress": [
+					{
+						"total": 2,
+						"completed": 1,
+						"failed": 1,
+						"currentSut": "b",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "a",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "b",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "unknown subject and case",
+			"args": {
+				"config": {
+					"continueOnError": false
+				},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				],
+				"planned": [
+					{
+						"from": 0,
+						"set": {
+							"sutId": "ghost",
+							"runId": "g1"
+						}
+					},
+					{
+						"from": 0,
+						"set": {
+							"caseId": "ghost",
+							"runId": "g2"
+						}
+					},
+					{
+						"from": 0,
+						"set": {}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 3,
+				"successfulRuns": 1,
+				"failedRuns": 2,
+				"errors": [
+					{
+						"runId": "g1",
+						"error": "SUT or case not found"
+					},
+					{
+						"runId": "g2",
+						"error": "SUT or case not found"
+					}
+				],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "3c64ae770993847f",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					}
+				],
+				"observed": [
+					"3c64ae770993847f"
+				],
+				"progress": [
+					{
+						"total": 3,
+						"completed": 1,
+						"failed": 2,
+						"currentSut": "a",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "a",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "empty plan",
+			"args": {
+				"config": {},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				],
+				"planned": []
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 0,
+				"successfulRuns": 0,
+				"failedRuns": 0,
+				"errors": [],
+				"results": [],
+				"observed": [],
+				"progress": [],
+				"received": []
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "concurrent groups in completion order",
+			"args": {
+				"config": {
+					"concurrency": 2
+				},
+				"suts": [
+					{
+						"registration": {
+							"id": "slow",
+							"name": "SUT slow",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							},
+							"delay": 80
+						}
+					},
+					{
+						"registration": {
+							"id": "fast",
+							"name": "SUT fast",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 2
+							},
+							"delay": 5
+						}
+					},
+					{
+						"registration": {
+							"id": "boom",
+							"name": "SUT boom",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "throw",
+							"message": "boom",
+							"delay": 40
+						}
+					},
+					{
+						"registration": {
+							"id": "last",
+							"name": "SUT last",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 3
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "1e12b73b95f3ba87",
+						"sutId": "slow",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "7b195fe89aa029c4",
+						"sutId": "fast",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "f91fb55ed3060ecf",
+						"sutId": "boom",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "3464a886dea1d691",
+						"sutId": "last",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 4,
+				"successfulRuns": 3,
+				"failedRuns": 1,
+				"errors": [
+					{
+						"runId": "f91fb55ed3060ecf",
+						"error": "boom"
+					}
+				],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "7b195fe89aa029c4",
+								"sut": "fast",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 2
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "1e12b73b95f3ba87",
+								"sut": "slow",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "3464a886dea1d691",
+								"sut": "last",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 3
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "f91fb55ed3060ecf",
+								"sut": "boom",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": false,
+								"valid": false,
+								"matchesExpected": null,
+								"failureType": "exception"
+							},
+							"outputs": {},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "boom"
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp"
+						]
+					}
+				],
+				"observed": [
+					"7b195fe89aa029c4",
+					"1e12b73b95f3ba87",
+					"3464a886dea1d691"
+				],
+				"progress": [
+					{
+						"total": 4,
+						"completed": 1,
+						"failed": 0,
+						"currentSut": "fast",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					},
+					{
+						"total": 4,
+						"completed": 2,
+						"failed": 0,
+						"currentSut": "slow",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					},
+					{
+						"total": 4,
+						"completed": 3,
+						"failed": 0,
+						"currentSut": "last",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "slow",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "fast",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "boom",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "last",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "without provenance",
+			"args": {
+				"config": {
+					"collectProvenance": false
+				},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					},
+					{
+						"registration": {
+							"id": "b",
+							"name": "SUT b",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "throw",
+							"message": "x"
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "5b22367a22f0311c",
+						"sutId": "b",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 2,
+				"successfulRuns": 1,
+				"failedRuns": 1,
+				"errors": [
+					{
+						"runId": "5b22367a22f0311c",
+						"error": "x"
+					}
+				],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "3c64ae770993847f",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"executionTimeMs"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "5b22367a22f0311c",
+								"sut": "b",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": false,
+								"valid": false,
+								"matchesExpected": null,
+								"failureType": "exception"
+							},
+							"outputs": {},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "x"
+						},
+						"provenanceKeys": [
+							"runtime"
+						]
+					}
+				],
+				"observed": [
+					"3c64ae770993847f"
+				],
+				"progress": [
+					{
+						"total": 2,
+						"completed": 1,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "a",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "b",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "without memory monitoring",
+			"args": {
+				"config": {
+					"monitorMemory": false
+				},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 1,
+				"successfulRuns": 1,
+				"failedRuns": 0,
+				"errors": [],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "3c64ae770993847f",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs"
+						]
+					}
+				],
+				"observed": [
+					"3c64ae770993847f"
+				],
+				"progress": [
+					{
+						"total": 1,
+						"completed": 1,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "a",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "input schema sees the filled expander",
+			"args": {
+				"config": {
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"expander": {
+								"type": "object"
+							}
+						},
+						"required": [
+							"expander"
+						],
+						"additionalProperties": false
+					}
+				},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"expander": null
+						}
+					},
+					{
+						"case": {
+							"caseId": "c2",
+							"caseClass": "test",
+							"name": "c2",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c2"
+						},
+						"inputs": {
+							"expander": "no"
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "c68c3a6f9a24e148",
+						"sutId": "a",
+						"caseId": "c2",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 2,
+				"successfulRuns": 2,
+				"failedRuns": 0,
+				"errors": [],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "3c64ae770993847f",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "c68c3a6f9a24e148",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c2",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": false,
+								"valid": false,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "Input schema validation failed: expander: Invalid input: expected object, received string"
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs"
+						]
+					}
+				],
+				"observed": [
+					"3c64ae770993847f",
+					"c68c3a6f9a24e148"
+				],
+				"progress": [
+					{
+						"total": 2,
+						"completed": 1,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					},
+					{
+						"total": 2,
+						"completed": 2,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c2",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "a",
+						"inputs": {
+							"expander": {
+								"name": "c1"
+							},
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "output schemas and overrides",
+			"args": {
+				"config": {
+					"outputSchema": {
+						"type": "object",
+						"properties": {
+							"score": {
+								"type": "number"
+							}
+						},
+						"required": [
+							"score"
+						]
+					},
+					"sutOutputSchemas": {
+						"free": {
+							"type": "object"
+						}
+					}
+				},
+				"suts": [
+					{
+						"registration": {
+							"id": "bad",
+							"name": "SUT bad",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": "high"
+							}
+						}
+					},
+					{
+						"registration": {
+							"id": "free",
+							"name": "SUT free",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"x": 1
+						}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "7d86263274e6e150",
+						"sutId": "bad",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "f76bd6f902925568",
+						"sutId": "free",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 2,
+				"successfulRuns": 2,
+				"failedRuns": 0,
+				"errors": [],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "7d86263274e6e150",
+								"sut": "bad",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": false,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "Output schema validation failed: score: Invalid input: expected number, received string"
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "f76bd6f902925568",
+								"sut": "free",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					}
+				],
+				"observed": [
+					"7d86263274e6e150",
+					"f76bd6f902925568"
+				],
+				"progress": [
+					{
+						"total": 2,
+						"completed": 1,
+						"failed": 0,
+						"currentSut": "bad",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					},
+					{
+						"total": 2,
+						"completed": 2,
+						"failed": 0,
+						"currentSut": "free",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "bad",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					},
+					{
+						"sut": "free",
+						"inputs": {
+							"x": 1,
+							"input": {
+								"name": "c1"
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"fn": "execute",
+			"name": "case input schema override",
+			"args": {
+				"config": {
+					"inputSchema": {
+						"type": "object",
+						"properties": {
+							"score": {
+								"type": "number"
+							}
+						},
+						"required": [
+							"score"
+						]
+					},
+					"caseInputSchemas": {
+						"c2": {
+							"type": "object"
+						}
+					}
+				},
+				"suts": [
+					{
+						"registration": {
+							"id": "a",
+							"name": "SUT a",
+							"version": "1.0.0",
+							"role": "primary",
+							"config": {},
+							"tags": []
+						},
+						"behaviour": {
+							"kind": "const",
+							"value": {
+								"score": 1
+							}
+						}
+					}
+				],
+				"cases": [
+					{
+						"case": {
+							"caseId": "c1",
+							"caseClass": "test",
+							"name": "c1",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c1"
+						},
+						"inputs": {
+							"score": true
+						}
+					},
+					{
+						"case": {
+							"caseId": "c2",
+							"caseClass": "test",
+							"name": "c2",
+							"version": "1.0.0",
+							"inputs": {}
+						},
+						"resource": {
+							"name": "c2"
+						},
+						"inputs": {}
+					}
+				]
+			},
+			"expected": {
+				"plan": [
+					{
+						"runId": "3c64ae770993847f",
+						"sutId": "a",
+						"caseId": "c1",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "c68c3a6f9a24e148",
+						"sutId": "a",
+						"caseId": "c2",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"totalRuns": 2,
+				"successfulRuns": 2,
+				"failedRuns": 0,
+				"errors": [],
+				"results": [
+					{
+						"result": {
+							"run": {
+								"runId": "3c64ae770993847f",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": false,
+								"valid": false,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {}
+							},
+							"error": "Input schema validation failed: score: Invalid input: expected number, received boolean"
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs"
+						]
+					},
+					{
+						"result": {
+							"run": {
+								"runId": "c68c3a6f9a24e148",
+								"sut": "a",
+								"sutRole": "primary",
+								"sutVersion": "1.0.0",
+								"caseId": "c2",
+								"caseClass": "test",
+								"config": {},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"score": 1
+								}
+							}
+						},
+						"provenanceKeys": [
+							"runtime",
+							"dirty",
+							"timestamp",
+							"executionTimeMs",
+							"peakMemoryBytes",
+							"finalMemoryBytes"
+						]
+					}
+				],
+				"observed": [
+					"3c64ae770993847f",
+					"c68c3a6f9a24e148"
+				],
+				"progress": [
+					{
+						"total": 2,
+						"completed": 1,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c1",
+						"currentRepetition": 0
+					},
+					{
+						"total": 2,
+						"completed": 2,
+						"failed": 0,
+						"currentSut": "a",
+						"currentCase": "c2",
+						"currentRepetition": 0
+					}
+				],
+				"received": [
+					{
+						"sut": "a",
+						"inputs": {
+							"input": {
+								"name": "c2"
+							}
+						}
+					}
+				]
+			}
+		}
+	]
+}

@@ -1,0 +1,1098 @@
+{
+	"source": "ppef@2.0.3",
+	"cases": [
+		{
+			"fn": "configHash",
+			"name": "full",
+			"args": {
+				"suts": [
+					{
+						"id": "a",
+						"version": "1.0.0"
+					},
+					{
+						"id": "b",
+						"version": "2"
+					}
+				],
+				"cases": [
+					{
+						"id": "c",
+						"version": "3.0.0"
+					}
+				],
+				"config": {
+					"repetitions": 3,
+					"seedBase": 1,
+					"timeoutMs": 100
+				},
+				"totalRuns": 6
+			},
+			"expected": {
+				"hash": "f554e1a5779e472d",
+				"initialized": "f554e1a5779e472d"
+			}
+		},
+		{
+			"fn": "configHash",
+			"name": "defaults",
+			"args": {
+				"suts": [
+					{
+						"id": "a",
+						"version": "1.0.0"
+					}
+				],
+				"cases": [
+					{
+						"id": "c"
+					}
+				],
+				"config": {},
+				"totalRuns": 1
+			},
+			"expected": {
+				"hash": "d3076f3e9ac208af",
+				"initialized": "d3076f3e9ac208af"
+			}
+		},
+		{
+			"fn": "configHash",
+			"name": "no runs",
+			"args": {
+				"suts": [],
+				"cases": [],
+				"config": {},
+				"totalRuns": 0
+			},
+			"expected": {
+				"hash": "993daf1babc99807",
+				"initialized": "pending"
+			}
+		},
+		{
+			"fn": "file",
+			"name": "incremental",
+			"args": {
+				"text": "{\n  \"configHash\": \"pending\",\n  \"createdAt\": \"2026-12-25T14:20:11.507Z\",\n  \"updatedAt\": \"2026-12-25T14:20:11.558Z\",\n  \"completedRunIds\": [\n    \"ef7770bfbcc02c64\",\n    \"7853462b3f874ec4\"\n  ],\n  \"results\": {\n    \"ef7770bfbcc02c64\": {\n      \"run\": {\n        \"runId\": \"ef7770bfbcc02c64\",\n        \"sut\": \"s\",\n        \"sutRole\": \"baseline\",\n        \"sutVersion\": \"1.0.0\",\n        \"caseId\": \"c1\",\n        \"config\": {\n          \"depth\": 2,\n          \"list\": \"[1]\"\n        },\n        \"seed\": 42,\n        \"repetition\": 0\n      },\n      \"correctness\": {\n        \"expectedExists\": false,\n        \"producedOutput\": true,\n        \"valid\": true,\n        \"matchesExpected\": null\n      },\n      \"outputs\": {\n        \"summary\": {}\n      },\n      \"metrics\": {\n        \"numeric\": {\n          \"big\": 1e+21,\n          \"small\": 1e-7,\n          \"whole\": 3,\n          \"nan\": null,\n          \"inf\": null\n        }\n      },\n      \"provenance\": {\n        \"runtime\": {\n          \"platform\": \"darwin\",\n          \"arch\": \"arm64\",\n          \"nodeVersion\": \"v26.13.1\"\n        },\n        \"dirty\": false,\n        \"timestamp\": \"2026-12-25T14:20:11.505Z\",\n        \"executionTimeMs\": 0.9121250000000032,\n        \"peakMemoryBytes\": 73678848,\n        \"finalMemoryBytes\": 73678848\n      }\n    },\n    \"7853462b3f874ec4\": {\n      \"run\": {\n        \"runId\": \"7853462b3f874ec4\",\n        \"sut\": \"s\",\n        \"sutRole\": \"baseline\",\n        \"sutVersion\": \"1.0.0\",\n        \"caseId\": \"c2\",\n        \"config\": {\n          \"depth\": 2,\n          \"list\": \"[1]\"\n        },\n        \"seed\": 42,\n        \"repetition\": 0\n      },\n      \"correctness\": {\n        \"expectedExists\": false,\n        \"producedOutput\": true,\n        \"valid\": true,\n        \"matchesExpected\": null\n      },\n      \"outputs\": {\n        \"summary\": {}\n      },\n      \"metrics\": {\n        \"numeric\": {\n          \"big\": 1e+21,\n          \"small\": 1e-7,\n          \"whole\": 3,\n          \"nan\": null,\n          \"inf\": null\n        }\n      },\n      \"provenance\": {\n        \"runtime\": {\n          \"platform\": \"darwin\",\n          \"arch\": \"arm64\",\n          \"nodeVersion\": \"v26.13.1\"\n        },\n        \"dirty\": false,\n        \"timestamp\": \"2026-12-25T14:20:11.557Z\",\n        \"executionTimeMs\": 0.1540000000000532,\n        \"peakMemoryBytes\": 74334208,\n        \"finalMemoryBytes\": 74334208\n      }\n    }\n  },\n  \"totalPlanned\": 0\n}"
+			},
+			"expected": {
+				"completed": 2
+			}
+		},
+		{
+			"fn": "file",
+			"name": "worker shard",
+			"args": {
+				"text": "{\n  \"configHash\": \"pending\",\n  \"createdAt\": \"2026-12-25T14:20:11.601Z\",\n  \"updatedAt\": \"2026-12-25T14:20:11.640Z\",\n  \"completedRunIds\": [\n    \"ef7770bfbcc02c64\",\n    \"7853462b3f874ec4\"\n  ],\n  \"results\": {\n    \"ef7770bfbcc02c64\": {\n      \"run\": {\n        \"runId\": \"ef7770bfbcc02c64\",\n        \"sut\": \"s\",\n        \"sutRole\": \"baseline\",\n        \"sutVersion\": \"1.0.0\",\n        \"caseId\": \"c1\",\n        \"config\": {\n          \"depth\": 2,\n          \"list\": \"[1]\"\n        },\n        \"seed\": 42,\n        \"repetition\": 0\n      },\n      \"correctness\": {\n        \"expectedExists\": false,\n        \"producedOutput\": true,\n        \"valid\": true,\n        \"matchesExpected\": null\n      },\n      \"outputs\": {\n        \"summary\": {}\n      },\n      \"metrics\": {\n        \"numeric\": {\n          \"big\": 1e+21,\n          \"small\": 1e-7,\n          \"whole\": 3,\n          \"nan\": null,\n          \"inf\": null\n        }\n      },\n      \"provenance\": {\n        \"runtime\": {\n          \"platform\": \"darwin\",\n          \"arch\": \"arm64\",\n          \"nodeVersion\": \"v26.13.1\"\n        },\n        \"dirty\": false,\n        \"timestamp\": \"2026-12-25T14:20:11.600Z\",\n        \"executionTimeMs\": 0.07124999999996362,\n        \"peakMemoryBytes\": 74383360,\n        \"finalMemoryBytes\": 74383360\n      }\n    },\n    \"7853462b3f874ec4\": {\n      \"run\": {\n        \"runId\": \"7853462b3f874ec4\",\n        \"sut\": \"s\",\n        \"sutRole\": \"baseline\",\n        \"sutVersion\": \"1.0.0\",\n        \"caseId\": \"c2\",\n        \"config\": {\n          \"depth\": 2,\n          \"list\": \"[1]\"\n        },\n        \"seed\": 42,\n        \"repetition\": 0\n      },\n      \"correctness\": {\n        \"expectedExists\": false,\n        \"producedOutput\": true,\n        \"valid\": true,\n        \"matchesExpected\": null\n      },\n      \"outputs\": {\n        \"summary\": {}\n      },\n      \"metrics\": {\n        \"numeric\": {\n          \"big\": 1e+21,\n          \"small\": 1e-7,\n          \"whole\": 3,\n          \"nan\": null,\n          \"inf\": null\n        }\n      },\n      \"provenance\": {\n        \"runtime\": {\n          \"platform\": \"darwin\",\n          \"arch\": \"arm64\",\n          \"nodeVersion\": \"v26.13.1\"\n        },\n        \"dirty\": false,\n        \"timestamp\": \"2026-12-25T14:20:11.639Z\",\n        \"executionTimeMs\": 0.09208300000000236,\n        \"peakMemoryBytes\": 74481664,\n        \"finalMemoryBytes\": 74481664\n      }\n    }\n  },\n  \"totalPlanned\": 0,\n  \"workerIndex\": 1,\n  \"totalWorkers\": 4\n}"
+			},
+			"expected": {
+				"completed": 2
+			}
+		},
+		{
+			"fn": "file",
+			"name": "initialised",
+			"args": {
+				"text": "{\n  \"configHash\": \"cc5e1e71424f20af\",\n  \"createdAt\": \"2026-12-25T14:20:11.641Z\",\n  \"updatedAt\": \"2026-12-25T14:20:11.641Z\",\n  \"completedRunIds\": [\n    \"ef7770bfbcc02c64\",\n    \"7853462b3f874ec4\"\n  ],\n  \"results\": {\n    \"ef7770bfbcc02c64\": {\n      \"run\": {\n        \"runId\": \"ef7770bfbcc02c64\",\n        \"sut\": \"s\",\n        \"sutRole\": \"baseline\",\n        \"sutVersion\": \"1.0.0\",\n        \"caseId\": \"c1\",\n        \"config\": {\n          \"depth\": 2,\n          \"list\": \"[1]\"\n        },\n        \"seed\": 42,\n        \"repetition\": 0\n      },\n      \"correctness\": {\n        \"expectedExists\": false,\n        \"producedOutput\": true,\n        \"valid\": true,\n        \"matchesExpected\": null\n      },\n      \"outputs\": {\n        \"summary\": {}\n      },\n      \"metrics\": {\n        \"numeric\": {\n          \"big\": 1e+21,\n          \"small\": 1e-7,\n          \"whole\": 3,\n          \"nan\": null,\n          \"inf\": null\n        }\n      },\n      \"provenance\": {\n        \"runtime\": {\n          \"platform\": \"darwin\",\n          \"arch\": \"arm64\",\n          \"nodeVersion\": \"v26.13.1\"\n        },\n        \"dirty\": false,\n        \"timestamp\": \"2026-12-25T14:20:11.505Z\",\n        \"executionTimeMs\": 0.9121250000000032,\n        \"peakMemoryBytes\": 73678848,\n        \"finalMemoryBytes\": 73678848\n      }\n    },\n    \"7853462b3f874ec4\": {\n      \"run\": {\n        \"runId\": \"7853462b3f874ec4\",\n        \"sut\": \"s\",\n        \"sutRole\": \"baseline\",\n        \"sutVersion\": \"1.0.0\",\n        \"caseId\": \"c2\",\n        \"config\": {\n          \"depth\": 2,\n          \"list\": \"[1]\"\n        },\n        \"seed\": 42,\n        \"repetition\": 0\n      },\n      \"correctness\": {\n        \"expectedExists\": false,\n        \"producedOutput\": true,\n        \"valid\": true,\n        \"matchesExpected\": null\n      },\n      \"outputs\": {\n        \"summary\": {}\n      },\n      \"metrics\": {\n        \"numeric\": {\n          \"big\": 1e+21,\n          \"small\": 1e-7,\n          \"whole\": 3,\n          \"nan\": null,\n          \"inf\": null\n        }\n      },\n      \"provenance\": {\n        \"runtime\": {\n          \"platform\": \"darwin\",\n          \"arch\": \"arm64\",\n          \"nodeVersion\": \"v26.13.1\"\n        },\n        \"dirty\": false,\n        \"timestamp\": \"2026-12-25T14:20:11.557Z\",\n        \"executionTimeMs\": 0.1540000000000532,\n        \"peakMemoryBytes\": 74334208,\n        \"finalMemoryBytes\": 74334208\n      }\n    }\n  },\n  \"totalPlanned\": 2,\n  \"gitCommit\": \"deadbeef\"\n}"
+			},
+			"expected": {
+				"completed": 2
+			}
+		},
+		{
+			"fn": "merge",
+			"name": "no main",
+			"args": {
+				"main": null,
+				"shards": [
+					{
+						"configHash": "pending",
+						"createdAt": "2026-01-02T00:00:00.000Z",
+						"updatedAt": "2026-01-02T00:00:00.000Z",
+						"completedRunIds": [
+							"x",
+							"y"
+						],
+						"results": {
+							"x": {
+								"run": {
+									"runId": "x",
+									"sut": "s",
+									"sutRole": "baseline",
+									"sutVersion": "1.0.0",
+									"caseId": "c1",
+									"config": {
+										"depth": 2,
+										"list": "[1]"
+									},
+									"seed": 42,
+									"repetition": 0
+								},
+								"correctness": {
+									"expectedExists": false,
+									"producedOutput": true,
+									"valid": true,
+									"matchesExpected": null
+								},
+								"outputs": {
+									"summary": {}
+								},
+								"metrics": {
+									"numeric": {
+										"big": 1e+21,
+										"small": 1e-7,
+										"whole": 3,
+										"nan": null,
+										"inf": null
+									}
+								},
+								"provenance": {
+									"runtime": {
+										"platform": "darwin",
+										"arch": "arm64",
+										"nodeVersion": "v26.13.1"
+									},
+									"dirty": false,
+									"timestamp": "2026-12-25T14:20:11.505Z",
+									"executionTimeMs": 0.9121250000000032,
+									"peakMemoryBytes": 73678848,
+									"finalMemoryBytes": 73678848
+								},
+								"error": "1"
+							},
+							"y": {
+								"run": {
+									"runId": "y",
+									"sut": "s",
+									"sutRole": "baseline",
+									"sutVersion": "1.0.0",
+									"caseId": "c1",
+									"config": {
+										"depth": 2,
+										"list": "[1]"
+									},
+									"seed": 42,
+									"repetition": 0
+								},
+								"correctness": {
+									"expectedExists": false,
+									"producedOutput": true,
+									"valid": true,
+									"matchesExpected": null
+								},
+								"outputs": {
+									"summary": {}
+								},
+								"metrics": {
+									"numeric": {
+										"big": 1e+21,
+										"small": 1e-7,
+										"whole": 3,
+										"nan": null,
+										"inf": null
+									}
+								},
+								"provenance": {
+									"runtime": {
+										"platform": "darwin",
+										"arch": "arm64",
+										"nodeVersion": "v26.13.1"
+									},
+									"dirty": false,
+									"timestamp": "2026-12-25T14:20:11.505Z",
+									"executionTimeMs": 0.9121250000000032,
+									"peakMemoryBytes": 73678848,
+									"finalMemoryBytes": 73678848
+								},
+								"error": "1"
+							}
+						},
+						"totalPlanned": 5
+					},
+					{
+						"configHash": "h2",
+						"createdAt": "2025-01-01T00:00:00.000Z",
+						"updatedAt": "2026-01-02T00:00:00.000Z",
+						"completedRunIds": [
+							"y",
+							"z"
+						],
+						"results": {
+							"y": {
+								"run": {
+									"runId": "y",
+									"sut": "s",
+									"sutRole": "baseline",
+									"sutVersion": "1.0.0",
+									"caseId": "c1",
+									"config": {
+										"depth": 2,
+										"list": "[1]"
+									},
+									"seed": 42,
+									"repetition": 0
+								},
+								"correctness": {
+									"expectedExists": false,
+									"producedOutput": true,
+									"valid": true,
+									"matchesExpected": null
+								},
+								"outputs": {
+									"summary": {}
+								},
+								"metrics": {
+									"numeric": {
+										"big": 1e+21,
+										"small": 1e-7,
+										"whole": 3,
+										"nan": null,
+										"inf": null
+									}
+								},
+								"provenance": {
+									"runtime": {
+										"platform": "darwin",
+										"arch": "arm64",
+										"nodeVersion": "v26.13.1"
+									},
+									"dirty": false,
+									"timestamp": "2026-12-25T14:20:11.505Z",
+									"executionTimeMs": 0.9121250000000032,
+									"peakMemoryBytes": 73678848,
+									"finalMemoryBytes": 73678848
+								},
+								"error": "2"
+							},
+							"z": {
+								"run": {
+									"runId": "z",
+									"sut": "s",
+									"sutRole": "baseline",
+									"sutVersion": "1.0.0",
+									"caseId": "c1",
+									"config": {
+										"depth": 2,
+										"list": "[1]"
+									},
+									"seed": 42,
+									"repetition": 0
+								},
+								"correctness": {
+									"expectedExists": false,
+									"producedOutput": true,
+									"valid": true,
+									"matchesExpected": null
+								},
+								"outputs": {
+									"summary": {}
+								},
+								"metrics": {
+									"numeric": {
+										"big": 1e+21,
+										"small": 1e-7,
+										"whole": 3,
+										"nan": null,
+										"inf": null
+									}
+								},
+								"provenance": {
+									"runtime": {
+										"platform": "darwin",
+										"arch": "arm64",
+										"nodeVersion": "v26.13.1"
+									},
+									"dirty": false,
+									"timestamp": "2026-12-25T14:20:11.505Z",
+									"executionTimeMs": 0.9121250000000032,
+									"peakMemoryBytes": 73678848,
+									"finalMemoryBytes": 73678848
+								},
+								"error": "2"
+							}
+						},
+						"totalPlanned": 1,
+						"gitCommit": "g2"
+					},
+					{
+						"configHash": "h3",
+						"createdAt": "2026-01-02T00:00:00.000Z",
+						"updatedAt": "2026-01-02T00:00:00.000Z",
+						"completedRunIds": [],
+						"results": {},
+						"totalPlanned": 1,
+						"gitCommit": "g3"
+					}
+				]
+			},
+			"expected": {
+				"configHash": "h2",
+				"createdAt": "2025-01-01T00:00:00.000Z",
+				"completedRunIds": [
+					"x",
+					"y",
+					"z"
+				],
+				"results": {
+					"x": {
+						"run": {
+							"runId": "x",
+							"sut": "s",
+							"sutRole": "baseline",
+							"sutVersion": "1.0.0",
+							"caseId": "c1",
+							"config": {
+								"depth": 2,
+								"list": "[1]"
+							},
+							"seed": 42,
+							"repetition": 0
+						},
+						"correctness": {
+							"expectedExists": false,
+							"producedOutput": true,
+							"valid": true,
+							"matchesExpected": null
+						},
+						"outputs": {
+							"summary": {}
+						},
+						"metrics": {
+							"numeric": {
+								"big": 1e+21,
+								"small": 1e-7,
+								"whole": 3,
+								"nan": null,
+								"inf": null
+							}
+						},
+						"provenance": {
+							"runtime": {
+								"platform": "darwin",
+								"arch": "arm64",
+								"nodeVersion": "v26.13.1"
+							},
+							"dirty": false,
+							"timestamp": "2026-12-25T14:20:11.505Z",
+							"executionTimeMs": 0.9121250000000032,
+							"peakMemoryBytes": 73678848,
+							"finalMemoryBytes": 73678848
+						},
+						"error": "1"
+					},
+					"y": {
+						"run": {
+							"runId": "y",
+							"sut": "s",
+							"sutRole": "baseline",
+							"sutVersion": "1.0.0",
+							"caseId": "c1",
+							"config": {
+								"depth": 2,
+								"list": "[1]"
+							},
+							"seed": 42,
+							"repetition": 0
+						},
+						"correctness": {
+							"expectedExists": false,
+							"producedOutput": true,
+							"valid": true,
+							"matchesExpected": null
+						},
+						"outputs": {
+							"summary": {}
+						},
+						"metrics": {
+							"numeric": {
+								"big": 1e+21,
+								"small": 1e-7,
+								"whole": 3,
+								"nan": null,
+								"inf": null
+							}
+						},
+						"provenance": {
+							"runtime": {
+								"platform": "darwin",
+								"arch": "arm64",
+								"nodeVersion": "v26.13.1"
+							},
+							"dirty": false,
+							"timestamp": "2026-12-25T14:20:11.505Z",
+							"executionTimeMs": 0.9121250000000032,
+							"peakMemoryBytes": 73678848,
+							"finalMemoryBytes": 73678848
+						},
+						"error": "2"
+					},
+					"z": {
+						"run": {
+							"runId": "z",
+							"sut": "s",
+							"sutRole": "baseline",
+							"sutVersion": "1.0.0",
+							"caseId": "c1",
+							"config": {
+								"depth": 2,
+								"list": "[1]"
+							},
+							"seed": 42,
+							"repetition": 0
+						},
+						"correctness": {
+							"expectedExists": false,
+							"producedOutput": true,
+							"valid": true,
+							"matchesExpected": null
+						},
+						"outputs": {
+							"summary": {}
+						},
+						"metrics": {
+							"numeric": {
+								"big": 1e+21,
+								"small": 1e-7,
+								"whole": 3,
+								"nan": null,
+								"inf": null
+							}
+						},
+						"provenance": {
+							"runtime": {
+								"platform": "darwin",
+								"arch": "arm64",
+								"nodeVersion": "v26.13.1"
+							},
+							"dirty": false,
+							"timestamp": "2026-12-25T14:20:11.505Z",
+							"executionTimeMs": 0.9121250000000032,
+							"peakMemoryBytes": 73678848,
+							"finalMemoryBytes": 73678848
+						},
+						"error": "2"
+					}
+				},
+				"totalPlanned": 5,
+				"gitCommit": "g2"
+			}
+		},
+		{
+			"fn": "merge",
+			"name": "with main",
+			"args": {
+				"main": {
+					"configHash": "main",
+					"createdAt": "2026-01-02T00:00:00.000Z",
+					"updatedAt": "2026-01-02T00:00:00.000Z",
+					"completedRunIds": [
+						"m"
+					],
+					"results": {
+						"m": {
+							"run": {
+								"runId": "m",
+								"sut": "s",
+								"sutRole": "baseline",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"config": {
+									"depth": 2,
+									"list": "[1]"
+								},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"big": 1e+21,
+									"small": 1e-7,
+									"whole": 3,
+									"nan": null,
+									"inf": null
+								}
+							},
+							"provenance": {
+								"runtime": {
+									"platform": "darwin",
+									"arch": "arm64",
+									"nodeVersion": "v26.13.1"
+								},
+								"dirty": false,
+								"timestamp": "2026-12-25T14:20:11.505Z",
+								"executionTimeMs": 0.9121250000000032,
+								"peakMemoryBytes": 73678848,
+								"finalMemoryBytes": 73678848
+							},
+							"error": "m"
+						}
+					},
+					"totalPlanned": 9,
+					"workerIndex": 2,
+					"totalWorkers": 3
+				},
+				"shards": [
+					{
+						"configHash": "pending",
+						"createdAt": "2026-01-02T00:00:00.000Z",
+						"updatedAt": "2026-01-02T00:00:00.000Z",
+						"completedRunIds": [
+							"a",
+							"m"
+						],
+						"results": {
+							"a": {
+								"run": {
+									"runId": "a",
+									"sut": "s",
+									"sutRole": "baseline",
+									"sutVersion": "1.0.0",
+									"caseId": "c1",
+									"config": {
+										"depth": 2,
+										"list": "[1]"
+									},
+									"seed": 42,
+									"repetition": 0
+								},
+								"correctness": {
+									"expectedExists": false,
+									"producedOutput": true,
+									"valid": true,
+									"matchesExpected": null
+								},
+								"outputs": {
+									"summary": {}
+								},
+								"metrics": {
+									"numeric": {
+										"big": 1e+21,
+										"small": 1e-7,
+										"whole": 3,
+										"nan": null,
+										"inf": null
+									}
+								},
+								"provenance": {
+									"runtime": {
+										"platform": "darwin",
+										"arch": "arm64",
+										"nodeVersion": "v26.13.1"
+									},
+									"dirty": false,
+									"timestamp": "2026-12-25T14:20:11.505Z",
+									"executionTimeMs": 0.9121250000000032,
+									"peakMemoryBytes": 73678848,
+									"finalMemoryBytes": 73678848
+								},
+								"error": "s"
+							},
+							"m": {
+								"run": {
+									"runId": "m",
+									"sut": "s",
+									"sutRole": "baseline",
+									"sutVersion": "1.0.0",
+									"caseId": "c1",
+									"config": {
+										"depth": 2,
+										"list": "[1]"
+									},
+									"seed": 42,
+									"repetition": 0
+								},
+								"correctness": {
+									"expectedExists": false,
+									"producedOutput": true,
+									"valid": true,
+									"matchesExpected": null
+								},
+								"outputs": {
+									"summary": {}
+								},
+								"metrics": {
+									"numeric": {
+										"big": 1e+21,
+										"small": 1e-7,
+										"whole": 3,
+										"nan": null,
+										"inf": null
+									}
+								},
+								"provenance": {
+									"runtime": {
+										"platform": "darwin",
+										"arch": "arm64",
+										"nodeVersion": "v26.13.1"
+									},
+									"dirty": false,
+									"timestamp": "2026-12-25T14:20:11.505Z",
+									"executionTimeMs": 0.9121250000000032,
+									"peakMemoryBytes": 73678848,
+									"finalMemoryBytes": 73678848
+								},
+								"error": "s"
+							}
+						},
+						"totalPlanned": 1,
+						"gitCommit": "g"
+					}
+				]
+			},
+			"expected": {
+				"configHash": "main",
+				"createdAt": "2026-01-02T00:00:00.000Z",
+				"completedRunIds": [
+					"m",
+					"a"
+				],
+				"results": {
+					"m": {
+						"run": {
+							"runId": "m",
+							"sut": "s",
+							"sutRole": "baseline",
+							"sutVersion": "1.0.0",
+							"caseId": "c1",
+							"config": {
+								"depth": 2,
+								"list": "[1]"
+							},
+							"seed": 42,
+							"repetition": 0
+						},
+						"correctness": {
+							"expectedExists": false,
+							"producedOutput": true,
+							"valid": true,
+							"matchesExpected": null
+						},
+						"outputs": {
+							"summary": {}
+						},
+						"metrics": {
+							"numeric": {
+								"big": 1e+21,
+								"small": 1e-7,
+								"whole": 3,
+								"nan": null,
+								"inf": null
+							}
+						},
+						"provenance": {
+							"runtime": {
+								"platform": "darwin",
+								"arch": "arm64",
+								"nodeVersion": "v26.13.1"
+							},
+							"dirty": false,
+							"timestamp": "2026-12-25T14:20:11.505Z",
+							"executionTimeMs": 0.9121250000000032,
+							"peakMemoryBytes": 73678848,
+							"finalMemoryBytes": 73678848
+						},
+						"error": "s"
+					},
+					"a": {
+						"run": {
+							"runId": "a",
+							"sut": "s",
+							"sutRole": "baseline",
+							"sutVersion": "1.0.0",
+							"caseId": "c1",
+							"config": {
+								"depth": 2,
+								"list": "[1]"
+							},
+							"seed": 42,
+							"repetition": 0
+						},
+						"correctness": {
+							"expectedExists": false,
+							"producedOutput": true,
+							"valid": true,
+							"matchesExpected": null
+						},
+						"outputs": {
+							"summary": {}
+						},
+						"metrics": {
+							"numeric": {
+								"big": 1e+21,
+								"small": 1e-7,
+								"whole": 3,
+								"nan": null,
+								"inf": null
+							}
+						},
+						"provenance": {
+							"runtime": {
+								"platform": "darwin",
+								"arch": "arm64",
+								"nodeVersion": "v26.13.1"
+							},
+							"dirty": false,
+							"timestamp": "2026-12-25T14:20:11.505Z",
+							"executionTimeMs": 0.9121250000000032,
+							"peakMemoryBytes": 73678848,
+							"finalMemoryBytes": 73678848
+						},
+						"error": "s"
+					}
+				},
+				"totalPlanned": 9,
+				"gitCommit": "g"
+			}
+		},
+		{
+			"fn": "merge",
+			"name": "main pending",
+			"args": {
+				"main": {
+					"configHash": "pending",
+					"createdAt": "2026-01-02T00:00:00.000Z",
+					"updatedAt": "2026-01-02T00:00:00.000Z",
+					"completedRunIds": [
+						"m"
+					],
+					"results": {
+						"m": {
+							"run": {
+								"runId": "m",
+								"sut": "s",
+								"sutRole": "baseline",
+								"sutVersion": "1.0.0",
+								"caseId": "c1",
+								"config": {
+									"depth": 2,
+									"list": "[1]"
+								},
+								"seed": 42,
+								"repetition": 0
+							},
+							"correctness": {
+								"expectedExists": false,
+								"producedOutput": true,
+								"valid": true,
+								"matchesExpected": null
+							},
+							"outputs": {
+								"summary": {}
+							},
+							"metrics": {
+								"numeric": {
+									"big": 1e+21,
+									"small": 1e-7,
+									"whole": 3,
+									"nan": null,
+									"inf": null
+								}
+							},
+							"provenance": {
+								"runtime": {
+									"platform": "darwin",
+									"arch": "arm64",
+									"nodeVersion": "v26.13.1"
+								},
+								"dirty": false,
+								"timestamp": "2026-12-25T14:20:11.505Z",
+								"executionTimeMs": 0.9121250000000032,
+								"peakMemoryBytes": 73678848,
+								"finalMemoryBytes": 73678848
+							},
+							"error": "m"
+						}
+					},
+					"totalPlanned": 1
+				},
+				"shards": [
+					{
+						"configHash": "real",
+						"createdAt": "2026-01-02T00:00:00.000Z",
+						"updatedAt": "2026-01-02T00:00:00.000Z",
+						"completedRunIds": [
+							"a"
+						],
+						"results": {
+							"a": {
+								"run": {
+									"runId": "a",
+									"sut": "s",
+									"sutRole": "baseline",
+									"sutVersion": "1.0.0",
+									"caseId": "c1",
+									"config": {
+										"depth": 2,
+										"list": "[1]"
+									},
+									"seed": 42,
+									"repetition": 0
+								},
+								"correctness": {
+									"expectedExists": false,
+									"producedOutput": true,
+									"valid": true,
+									"matchesExpected": null
+								},
+								"outputs": {
+									"summary": {}
+								},
+								"metrics": {
+									"numeric": {
+										"big": 1e+21,
+										"small": 1e-7,
+										"whole": 3,
+										"nan": null,
+										"inf": null
+									}
+								},
+								"provenance": {
+									"runtime": {
+										"platform": "darwin",
+										"arch": "arm64",
+										"nodeVersion": "v26.13.1"
+									},
+									"dirty": false,
+									"timestamp": "2026-12-25T14:20:11.505Z",
+									"executionTimeMs": 0.9121250000000032,
+									"peakMemoryBytes": 73678848,
+									"finalMemoryBytes": 73678848
+								},
+								"error": "s"
+							}
+						},
+						"totalPlanned": 1
+					}
+				]
+			},
+			"expected": {
+				"configHash": "pending",
+				"createdAt": "2026-01-02T00:00:00.000Z",
+				"completedRunIds": [
+					"m",
+					"a"
+				],
+				"results": {
+					"m": {
+						"run": {
+							"runId": "m",
+							"sut": "s",
+							"sutRole": "baseline",
+							"sutVersion": "1.0.0",
+							"caseId": "c1",
+							"config": {
+								"depth": 2,
+								"list": "[1]"
+							},
+							"seed": 42,
+							"repetition": 0
+						},
+						"correctness": {
+							"expectedExists": false,
+							"producedOutput": true,
+							"valid": true,
+							"matchesExpected": null
+						},
+						"outputs": {
+							"summary": {}
+						},
+						"metrics": {
+							"numeric": {
+								"big": 1e+21,
+								"small": 1e-7,
+								"whole": 3,
+								"nan": null,
+								"inf": null
+							}
+						},
+						"provenance": {
+							"runtime": {
+								"platform": "darwin",
+								"arch": "arm64",
+								"nodeVersion": "v26.13.1"
+							},
+							"dirty": false,
+							"timestamp": "2026-12-25T14:20:11.505Z",
+							"executionTimeMs": 0.9121250000000032,
+							"peakMemoryBytes": 73678848,
+							"finalMemoryBytes": 73678848
+						},
+						"error": "m"
+					},
+					"a": {
+						"run": {
+							"runId": "a",
+							"sut": "s",
+							"sutRole": "baseline",
+							"sutVersion": "1.0.0",
+							"caseId": "c1",
+							"config": {
+								"depth": 2,
+								"list": "[1]"
+							},
+							"seed": 42,
+							"repetition": 0
+						},
+						"correctness": {
+							"expectedExists": false,
+							"producedOutput": true,
+							"valid": true,
+							"matchesExpected": null
+						},
+						"outputs": {
+							"summary": {}
+						},
+						"metrics": {
+							"numeric": {
+								"big": 1e+21,
+								"small": 1e-7,
+								"whole": 3,
+								"nan": null,
+								"inf": null
+							}
+						},
+						"provenance": {
+							"runtime": {
+								"platform": "darwin",
+								"arch": "arm64",
+								"nodeVersion": "v26.13.1"
+							},
+							"dirty": false,
+							"timestamp": "2026-12-25T14:20:11.505Z",
+							"executionTimeMs": 0.9121250000000032,
+							"peakMemoryBytes": 73678848,
+							"finalMemoryBytes": 73678848
+						},
+						"error": "s"
+					}
+				},
+				"totalPlanned": 1
+			}
+		},
+		{
+			"fn": "merge",
+			"name": "no shards",
+			"args": {
+				"main": null,
+				"shards": []
+			},
+			"expected": {
+				"configHash": "",
+				"completedRunIds": [],
+				"results": {},
+				"totalPlanned": 0
+			}
+		},
+		{
+			"fn": "getGitNamespace",
+			"name": "results/execute",
+			"args": [
+				"results/execute"
+			],
+			"expected": "results-execute"
+		},
+		{
+			"fn": "getGitNamespace",
+			"name": "./results/execute",
+			"args": [
+				"./results/execute"
+			],
+			"expected": "-results-execute"
+		},
+		{
+			"fn": "getGitNamespace",
+			"name": "/abs/path",
+			"args": [
+				"/abs/path"
+			],
+			"expected": "-abs-path"
+		},
+		{
+			"fn": "getGitNamespace",
+			"name": "a\\b",
+			"args": [
+				"a\\b"
+			],
+			"expected": "a-b"
+		},
+		{
+			"fn": "getGitNamespace",
+			"name": ".hidden",
+			"args": [
+				".hidden"
+			],
+			"expected": "hidden"
+		},
+		{
+			"fn": "getGitNamespace",
+			"name": "plain",
+			"args": [
+				"plain"
+			],
+			"expected": "plain"
+		},
+		{
+			"fn": "getGitNamespace",
+			"name": "///",
+			"args": [
+				"///"
+			],
+			"expected": "---"
+		},
+		{
+			"fn": "findShards",
+			"name": "order",
+			"args": {
+				"directory": "/base",
+				"names": [
+					"checkpoint-worker-10.json",
+					"checkpoint-worker-2.json",
+					"checkpoint-worker-00.json",
+					"checkpoint.json",
+					"checkpoint-worker-x.json",
+					"checkpoint-worker-01.txt",
+					"other"
+				]
+			},
+			"expected": [
+				"/base/checkpoint-worker-x.json",
+				"/base/checkpoint-worker-00.json",
+				"/base/checkpoint-worker-2.json",
+				"/base/checkpoint-worker-10.json"
+			]
+		},
+		{
+			"fn": "shardPath",
+			"name": "padding",
+			"args": [
+				[
+					"/base",
+					0
+				],
+				[
+					"/base",
+					7
+				],
+				[
+					"/base",
+					123
+				]
+			],
+			"expected": [
+				"/base/checkpoint-worker-00.json",
+				"/base/checkpoint-worker-07.json",
+				"/base/checkpoint-worker-123.json"
+			]
+		}
+	]
+}

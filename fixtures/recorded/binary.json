@@ -1,0 +1,920 @@
+{
+	"source": "ppef@2.0.3",
+	"cases": [
+		{
+			"fn": "serialize",
+			"name": "json 0",
+			"args": {
+				"format": "json",
+				"value": null
+			},
+			"expected": "null"
+		},
+		{
+			"fn": "serialize",
+			"name": "json 1",
+			"args": {
+				"format": "json",
+				"value": true
+			},
+			"expected": "true"
+		},
+		{
+			"fn": "serialize",
+			"name": "json 2",
+			"args": {
+				"format": "json",
+				"value": 1.5
+			},
+			"expected": "1.5"
+		},
+		{
+			"fn": "serialize",
+			"name": "json 3",
+			"args": {
+				"format": "json",
+				"value": 1e+21
+			},
+			"expected": "1e+21"
+		},
+		{
+			"fn": "serialize",
+			"name": "json 4",
+			"args": {
+				"format": "json",
+				"value": "text"
+			},
+			"expected": "\"text\""
+		},
+		{
+			"fn": "serialize",
+			"name": "json 5",
+			"args": {
+				"format": "json",
+				"value": ""
+			},
+			"expected": "\"\""
+		},
+		{
+			"fn": "serialize",
+			"name": "json 6",
+			"args": {
+				"format": "json",
+				"value": [
+					1,
+					null,
+					[
+						2,
+						[
+							3,
+							null
+						]
+					],
+					{
+						"a": 1
+					},
+					"s"
+				]
+			},
+			"expected": "[1,null,[2,[3,null]],{\"a\":1},\"s\"]"
+		},
+		{
+			"fn": "serialize",
+			"name": "json 7",
+			"args": {
+				"format": "json",
+				"value": []
+			},
+			"expected": "[]"
+		},
+		{
+			"fn": "serialize",
+			"name": "json 8",
+			"args": {
+				"format": "json",
+				"value": {
+					"b": 1,
+					"a": [
+						2
+					]
+				}
+			},
+			"expected": "{\"b\":1,\"a\":[2]}"
+		},
+		{
+			"fn": "serialize",
+			"name": "raw 0",
+			"args": {
+				"format": "raw",
+				"value": null
+			},
+			"expected": "null"
+		},
+		{
+			"fn": "serialize",
+			"name": "raw 1",
+			"args": {
+				"format": "raw",
+				"value": true
+			},
+			"expected": "true"
+		},
+		{
+			"fn": "serialize",
+			"name": "raw 2",
+			"args": {
+				"format": "raw",
+				"value": 1.5
+			},
+			"expected": "1.5"
+		},
+		{
+			"fn": "serialize",
+			"name": "raw 3",
+			"args": {
+				"format": "raw",
+				"value": 1e+21
+			},
+			"expected": "1e+21"
+		},
+		{
+			"fn": "serialize",
+			"name": "raw 4",
+			"args": {
+				"format": "raw",
+				"value": "text"
+			},
+			"expected": "text"
+		},
+		{
+			"fn": "serialize",
+			"name": "raw 5",
+			"args": {
+				"format": "raw",
+				"value": ""
+			},
+			"expected": ""
+		},
+		{
+			"fn": "serialize",
+			"name": "raw 6",
+			"args": {
+				"format": "raw",
+				"value": [
+					1,
+					null,
+					[
+						2,
+						[
+							3,
+							null
+						]
+					],
+					{
+						"a": 1
+					},
+					"s"
+				]
+			},
+			"expected": "1,,2,3,,[object Object],s"
+		},
+		{
+			"fn": "serialize",
+			"name": "raw 7",
+			"args": {
+				"format": "raw",
+				"value": []
+			},
+			"expected": ""
+		},
+		{
+			"fn": "serialize",
+			"name": "raw 8",
+			"args": {
+				"format": "raw",
+				"value": {
+					"b": 1,
+					"a": [
+						2
+					]
+				}
+			},
+			"expected": "[object Object]"
+		},
+		{
+			"fn": "serialize",
+			"name": "lines 0",
+			"args": {
+				"format": "lines",
+				"value": null
+			},
+			"expected": "null\n"
+		},
+		{
+			"fn": "serialize",
+			"name": "lines 1",
+			"args": {
+				"format": "lines",
+				"value": true
+			},
+			"expected": "true\n"
+		},
+		{
+			"fn": "serialize",
+			"name": "lines 2",
+			"args": {
+				"format": "lines",
+				"value": 1.5
+			},
+			"expected": "1.5\n"
+		},
+		{
+			"fn": "serialize",
+			"name": "lines 3",
+			"args": {
+				"format": "lines",
+				"value": 1e+21
+			},
+			"expected": "1e+21\n"
+		},
+		{
+			"fn": "serialize",
+			"name": "lines 4",
+			"args": {
+				"format": "lines",
+				"value": "text"
+			},
+			"expected": "text\n"
+		},
+		{
+			"fn": "serialize",
+			"name": "lines 5",
+			"args": {
+				"format": "lines",
+				"value": ""
+			},
+			"expected": "\n"
+		},
+		{
+			"fn": "serialize",
+			"name": "lines 6",
+			"args": {
+				"format": "lines",
+				"value": [
+					1,
+					null,
+					[
+						2,
+						[
+							3,
+							null
+						]
+					],
+					{
+						"a": 1
+					},
+					"s"
+				]
+			},
+			"expected": "1\n\n2,3,\n[object Object]\ns\n"
+		},
+		{
+			"fn": "serialize",
+			"name": "lines 7",
+			"args": {
+				"format": "lines",
+				"value": []
+			},
+			"expected": "\n"
+		},
+		{
+			"fn": "serialize",
+			"name": "lines 8",
+			"args": {
+				"format": "lines",
+				"value": {
+					"b": 1,
+					"a": [
+						2
+					]
+				}
+			},
+			"expected": "[object Object]\n"
+		},
+		{
+			"fn": "deserialize",
+			"name": "json 0",
+			"args": {
+				"format": "json",
+				"stdout": ""
+			},
+			"expected": {
+				"value": null
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "json 1",
+			"args": {
+				"format": "json",
+				"stdout": "  \n"
+			},
+			"expected": {
+				"value": null
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "json 2",
+			"args": {
+				"format": "json",
+				"stdout": "﻿ 1 \n"
+			},
+			"expected": {
+				"value": 1
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "json 3",
+			"args": {
+				"format": "json",
+				"stdout": "{\"a\":[1,2]}\n"
+			},
+			"expected": {
+				"value": {
+					"a": [
+						1,
+						2
+					]
+				}
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "json 4",
+			"args": {
+				"format": "json",
+				"stdout": "plain text\n"
+			},
+			"expected": {
+				"error": true
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "json 5",
+			"args": {
+				"format": "json",
+				"stdout": "a\r\nb\n\nc\n"
+			},
+			"expected": {
+				"error": true
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "json 6",
+			"args": {
+				"format": "json",
+				"stdout": "null"
+			},
+			"expected": {
+				"value": null
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "json 7",
+			"args": {
+				"format": "json",
+				"stdout": "\"q\""
+			},
+			"expected": {
+				"value": "q"
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "raw 0",
+			"args": {
+				"format": "raw",
+				"stdout": ""
+			},
+			"expected": {
+				"value": null
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "raw 1",
+			"args": {
+				"format": "raw",
+				"stdout": "  \n"
+			},
+			"expected": {
+				"value": null
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "raw 2",
+			"args": {
+				"format": "raw",
+				"stdout": "﻿ 1 \n"
+			},
+			"expected": {
+				"value": "1"
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "raw 3",
+			"args": {
+				"format": "raw",
+				"stdout": "{\"a\":[1,2]}\n"
+			},
+			"expected": {
+				"value": "{\"a\":[1,2]}"
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "raw 4",
+			"args": {
+				"format": "raw",
+				"stdout": "plain text\n"
+			},
+			"expected": {
+				"value": "plain text"
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "raw 5",
+			"args": {
+				"format": "raw",
+				"stdout": "a\r\nb\n\nc\n"
+			},
+			"expected": {
+				"value": "a\r\nb\n\nc"
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "raw 6",
+			"args": {
+				"format": "raw",
+				"stdout": "null"
+			},
+			"expected": {
+				"value": "null"
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "raw 7",
+			"args": {
+				"format": "raw",
+				"stdout": "\"q\""
+			},
+			"expected": {
+				"value": "\"q\""
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "lines 0",
+			"args": {
+				"format": "lines",
+				"stdout": ""
+			},
+			"expected": {
+				"value": null
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "lines 1",
+			"args": {
+				"format": "lines",
+				"stdout": "  \n"
+			},
+			"expected": {
+				"value": null
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "lines 2",
+			"args": {
+				"format": "lines",
+				"stdout": "﻿ 1 \n"
+			},
+			"expected": {
+				"value": [
+					"1"
+				]
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "lines 3",
+			"args": {
+				"format": "lines",
+				"stdout": "{\"a\":[1,2]}\n"
+			},
+			"expected": {
+				"value": [
+					"{\"a\":[1,2]}"
+				]
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "lines 4",
+			"args": {
+				"format": "lines",
+				"stdout": "plain text\n"
+			},
+			"expected": {
+				"value": [
+					"plain text"
+				]
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "lines 5",
+			"args": {
+				"format": "lines",
+				"stdout": "a\r\nb\n\nc\n"
+			},
+			"expected": {
+				"value": [
+					"a\r",
+					"b",
+					"c"
+				]
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "lines 6",
+			"args": {
+				"format": "lines",
+				"stdout": "null"
+			},
+			"expected": {
+				"value": [
+					"null"
+				]
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "lines 7",
+			"args": {
+				"format": "lines",
+				"stdout": "\"q\""
+			},
+			"expected": {
+				"value": [
+					"\"q\""
+				]
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "auto 0",
+			"args": {
+				"format": null,
+				"stdout": ""
+			},
+			"expected": {
+				"value": null
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "auto 1",
+			"args": {
+				"format": null,
+				"stdout": "  \n"
+			},
+			"expected": {
+				"value": null
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "auto 2",
+			"args": {
+				"format": null,
+				"stdout": "﻿ 1 \n"
+			},
+			"expected": {
+				"value": 1
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "auto 3",
+			"args": {
+				"format": null,
+				"stdout": "{\"a\":[1,2]}\n"
+			},
+			"expected": {
+				"value": {
+					"a": [
+						1,
+						2
+					]
+				}
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "auto 4",
+			"args": {
+				"format": null,
+				"stdout": "plain text\n"
+			},
+			"expected": {
+				"value": "plain text"
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "auto 5",
+			"args": {
+				"format": null,
+				"stdout": "a\r\nb\n\nc\n"
+			},
+			"expected": {
+				"value": "a\r\nb\n\nc"
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "auto 6",
+			"args": {
+				"format": null,
+				"stdout": "null"
+			},
+			"expected": {
+				"value": null
+			}
+		},
+		{
+			"fn": "deserialize",
+			"name": "auto 7",
+			"args": {
+				"format": null,
+				"stdout": "\"q\""
+			},
+			"expected": {
+				"value": "q"
+			}
+		},
+		{
+			"fn": "run",
+			"name": "echo json",
+			"args": {
+				"config": {
+					"command": "cat"
+				},
+				"inputs": {
+					"x": 21,
+					"s": "é"
+				}
+			},
+			"expected": {
+				"value": {
+					"x": 21,
+					"s": "é"
+				}
+			}
+		},
+		{
+			"fn": "run",
+			"name": "echo raw",
+			"args": {
+				"config": {
+					"command": "cat",
+					"inputFormat": "raw",
+					"outputFormat": "raw"
+				},
+				"inputs": "hello world"
+			},
+			"expected": {
+				"value": "hello world"
+			}
+		},
+		{
+			"fn": "run",
+			"name": "echo lines",
+			"args": {
+				"config": {
+					"command": "cat",
+					"inputFormat": "lines",
+					"outputFormat": "lines"
+				},
+				"inputs": [
+					"a",
+					"b"
+				]
+			},
+			"expected": {
+				"value": [
+					"a",
+					"b"
+				]
+			}
+		},
+		{
+			"fn": "run",
+			"name": "exit code",
+			"args": {
+				"config": {
+					"command": "sh",
+					"args": [
+						"-c",
+						"echo boom >&2; exit 3"
+					]
+				},
+				"inputs": {}
+			},
+			"expected": {
+				"error": "BinarySut exited with code 3: boom\n"
+			}
+		},
+		{
+			"fn": "run",
+			"name": "custom success",
+			"args": {
+				"config": {
+					"command": "sh",
+					"args": [
+						"-c",
+						"echo '{\"ok\":1}'; exit 42"
+					],
+					"successExitCode": 42
+				},
+				"inputs": {}
+			},
+			"expected": {
+				"value": {
+					"ok": 1
+				}
+			}
+		},
+		{
+			"fn": "run",
+			"name": "signal",
+			"args": {
+				"config": {
+					"command": "sh",
+					"args": [
+						"-c",
+						"kill -9 $$"
+					]
+				},
+				"inputs": {}
+			},
+			"expected": {
+				"error": "BinarySut exited with code null: "
+			}
+		},
+		{
+			"fn": "run",
+			"name": "timeout",
+			"args": {
+				"config": {
+					"command": "sleep",
+					"args": [
+						"5"
+					],
+					"timeout": 50
+				},
+				"inputs": {}
+			},
+			"expected": {
+				"error": "BinarySut timeout after 50ms"
+			}
+		},
+		{
+			"fn": "run",
+			"name": "spawn",
+			"args": {
+				"config": {
+					"command": "nonexistent-command-xyz-123"
+				},
+				"inputs": {}
+			},
+			"expected": {
+				"error": "BinarySut failed to spawn: spawn nonexistent-command-xyz-123 ENOENT"
+			}
+		},
+		{
+			"fn": "run",
+			"name": "env and cwd",
+			"args": {
+				"config": {
+					"command": "sh",
+					"args": [
+						"-c",
+						"echo $PPEF_X; pwd"
+					],
+					"env": {
+						"PPEF_X": "set"
+					},
+					"cwd": "/",
+					"outputFormat": "lines"
+				},
+				"inputs": {}
+			},
+			"expected": {
+				"value": [
+					"set",
+					"/"
+				]
+			}
+		},
+		{
+			"fn": "create",
+			"name": "default id",
+			"args": {
+				"options": {
+					"command": "python3"
+				},
+				"config": null
+			},
+			"expected": {
+				"id": "binary-python3",
+				"command": "python3",
+				"timeout": 30000,
+				"inputFormat": "json",
+				"successExitCode": 0
+			}
+		},
+		{
+			"fn": "create",
+			"name": "option id",
+			"args": {
+				"options": {
+					"command": "c",
+					"id": "opt"
+				},
+				"config": {}
+			},
+			"expected": {
+				"id": "opt",
+				"command": "c",
+				"timeout": 30000,
+				"inputFormat": "json",
+				"successExitCode": 0
+			}
+		},
+		{
+			"fn": "create",
+			"name": "override id",
+			"args": {
+				"options": {
+					"command": "c",
+					"id": "opt"
+				},
+				"config": {
+					"id": "cfg",
+					"timeout": 5
+				}
+			},
+			"expected": {
+				"id": "cfg",
+				"command": "c",
+				"timeout": 5,
+				"inputFormat": "json",
+				"successExitCode": 0
+			}
+		},
+		{
+			"fn": "create",
+			"name": "non-string id",
+			"args": {
+				"options": {
+					"command": "c"
+				},
+				"config": {
+					"id": 3
+				}
+			},
+			"expected": {
+				"id": "binary-c",
+				"command": "c",
+				"timeout": 30000,
+				"inputFormat": "json",
+				"successExitCode": 0
+			}
+		}
+	]
+}

@@ -1,0 +1,341 @@
+{
+	"source": "ppef@2.0.3",
+	"cases": [
+		{
+			"fn": "createBatches",
+			"name": "0 over 4",
+			"args": {
+				"runs": [],
+				"workers": 4
+			},
+			"expected": []
+		},
+		{
+			"fn": "createBatches",
+			"name": "1 over 4",
+			"args": {
+				"runs": [
+					{
+						"runId": "r0",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 0,
+						"seed": 42
+					}
+				],
+				"workers": 4
+			},
+			"expected": [
+				[
+					"r0"
+				]
+			]
+		},
+		{
+			"fn": "createBatches",
+			"name": "8 over 3",
+			"args": {
+				"runs": [
+					{
+						"runId": "r0",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "r1",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 1,
+						"seed": 43
+					},
+					{
+						"runId": "r2",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 2,
+						"seed": 44
+					},
+					{
+						"runId": "r3",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 3,
+						"seed": 45
+					},
+					{
+						"runId": "r4",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 4,
+						"seed": 46
+					},
+					{
+						"runId": "r5",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 5,
+						"seed": 47
+					},
+					{
+						"runId": "r6",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 6,
+						"seed": 48
+					},
+					{
+						"runId": "r7",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 7,
+						"seed": 49
+					}
+				],
+				"workers": 3
+			},
+			"expected": [
+				[
+					"r0",
+					"r1",
+					"r2"
+				],
+				[
+					"r3",
+					"r4",
+					"r5"
+				],
+				[
+					"r6",
+					"r7"
+				]
+			]
+		},
+		{
+			"fn": "createBatches",
+			"name": "9 over 3",
+			"args": {
+				"runs": [
+					{
+						"runId": "r0",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "r1",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 1,
+						"seed": 43
+					},
+					{
+						"runId": "r2",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 2,
+						"seed": 44
+					},
+					{
+						"runId": "r3",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 3,
+						"seed": 45
+					},
+					{
+						"runId": "r4",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 4,
+						"seed": 46
+					},
+					{
+						"runId": "r5",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 5,
+						"seed": 47
+					},
+					{
+						"runId": "r6",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 6,
+						"seed": 48
+					},
+					{
+						"runId": "r7",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 7,
+						"seed": 49
+					},
+					{
+						"runId": "r8",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 8,
+						"seed": 50
+					}
+				],
+				"workers": 3
+			},
+			"expected": [
+				[
+					"r0",
+					"r1",
+					"r2"
+				],
+				[
+					"r3",
+					"r4",
+					"r5"
+				],
+				[
+					"r6",
+					"r7",
+					"r8"
+				]
+			]
+		},
+		{
+			"fn": "createBatches",
+			"name": "10 over 4",
+			"args": {
+				"runs": [
+					{
+						"runId": "r0",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "r1",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 1,
+						"seed": 43
+					},
+					{
+						"runId": "r2",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 2,
+						"seed": 44
+					},
+					{
+						"runId": "r3",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 3,
+						"seed": 45
+					},
+					{
+						"runId": "r4",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 4,
+						"seed": 46
+					},
+					{
+						"runId": "r5",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 5,
+						"seed": 47
+					},
+					{
+						"runId": "r6",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 6,
+						"seed": 48
+					},
+					{
+						"runId": "r7",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 7,
+						"seed": 49
+					},
+					{
+						"runId": "r8",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 8,
+						"seed": 50
+					},
+					{
+						"runId": "r9",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 9,
+						"seed": 51
+					}
+				],
+				"workers": 4
+			},
+			"expected": [
+				[
+					"r0",
+					"r1",
+					"r2"
+				],
+				[
+					"r3",
+					"r4",
+					"r5"
+				],
+				[
+					"r6",
+					"r7",
+					"r8"
+				],
+				[
+					"r9"
+				]
+			]
+		},
+		{
+			"fn": "createBatches",
+			"name": "3 over 1",
+			"args": {
+				"runs": [
+					{
+						"runId": "r0",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 0,
+						"seed": 42
+					},
+					{
+						"runId": "r1",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 1,
+						"seed": 43
+					},
+					{
+						"runId": "r2",
+						"sutId": "s",
+						"caseId": "c",
+						"repetition": 2,
+						"seed": 44
+					}
+				],
+				"workers": 1
+			},
+			"expected": [
+				[
+					"r0",
+					"r1",
+					"r2"
+				]
+			]
+		}
+	]
+}

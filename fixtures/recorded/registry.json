@@ -1,0 +1,148 @@
+{
+	"source": "ppef@2.0.3",
+	"cases": [
+		{
+			"fn": "sutRegistry",
+			"name": "queries",
+			"args": {
+				"suts": [
+					{
+						"name": "p",
+						"version": "1",
+						"config": {},
+						"id": "p",
+						"role": "primary",
+						"tags": [
+							"x",
+							"y"
+						]
+					},
+					{
+						"name": "b",
+						"version": "1",
+						"config": {},
+						"id": "b",
+						"role": "baseline",
+						"tags": [
+							"y"
+						]
+					},
+					{
+						"name": "o",
+						"version": "1",
+						"config": {},
+						"id": "o",
+						"role": "oracle",
+						"tags": []
+					}
+				]
+			},
+			"expected": {
+				"duplicate": {
+					"error": "SUT already registered: p"
+				},
+				"missing": {
+					"error": "SUT not found: zz"
+				},
+				"createMissing": {
+					"error": "SUT not found: zz"
+				},
+				"list": [
+					"p",
+					"b",
+					"o"
+				],
+				"primary": [
+					"p"
+				],
+				"baseline": [
+					"b"
+				],
+				"y": [
+					"p",
+					"b"
+				],
+				"none": [],
+				"size": 3,
+				"has": [
+					true,
+					false
+				]
+			}
+		},
+		{
+			"fn": "caseRegistry",
+			"name": "queries",
+			"args": {
+				"cases": [
+					{
+						"inputs": {},
+						"caseId": "1",
+						"caseClass": "a",
+						"tags": [
+							"t"
+						]
+					},
+					{
+						"inputs": {},
+						"caseId": "2",
+						"caseClass": "b"
+					},
+					{
+						"inputs": {},
+						"caseId": "3"
+					},
+					{
+						"inputs": {},
+						"caseId": "4",
+						"caseClass": "a",
+						"tags": []
+					},
+					{
+						"inputs": {},
+						"caseId": "5",
+						"caseClass": ""
+					}
+				]
+			},
+			"expected": {
+				"duplicate": {
+					"error": "Case already registered: 1"
+				},
+				"missing": {
+					"error": "Case not found: zz"
+				},
+				"missingInputs": {
+					"error": "Case not found: zz"
+				},
+				"inputs": {
+					"id": "2"
+				},
+				"input": "2",
+				"list": [
+					"1",
+					"2",
+					"3",
+					"4",
+					"5"
+				],
+				"a": [
+					"1",
+					"4"
+				],
+				"t": [
+					"1"
+				],
+				"classes": [
+					"a",
+					"b"
+				],
+				"size": 5,
+				"has": [
+					true,
+					false
+				]
+			}
+		}
+	]
+}
