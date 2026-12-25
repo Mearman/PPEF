@@ -69,3 +69,4 @@ python/build/
 .coverage
 htmlcov/
 python/mise.toml
+/target/
