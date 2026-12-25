@@ -1,6 +1,6 @@
 //! A validator for the subset of Zod 4 the evaluator configuration schemas use: the same normalised output (keys in schema order, unknown keys stripped, rejected or kept) and the same issues in the same order.
 
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::statistical::ecmascript;
 
@@ -53,7 +53,7 @@ impl std::fmt::Display for ConfigError {
 impl std::error::Error for ConfigError {}
 
 #[derive(Clone, Copy)]
-pub(super) enum Bound {
+pub(crate) enum Bound {
     AtLeast(f64),
     Above(f64),
     AtMost(f64),
@@ -62,30 +62,40 @@ pub(super) enum Bound {
 
 /// What an object does with keys its shape does not name.
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum Unknown {
+pub(crate) enum Unknown {
     Strip,
     Reject,
     Keep,
 }
 
-pub(super) struct Field {
+pub(crate) struct Field {
     pub name: &'static str,
     pub schema: Schema,
     pub optional: bool,
+    /// Shown by editors; it has no effect on validation.
+    pub description: &'static str,
+}
+
+impl Field {
+    /// The same field with its description.
+    pub(crate) fn doc(mut self, description: &'static str) -> Self {
+        self.description = description;
+        self
+    }
 }
 
 /// An extra rule over a whole object, giving `(key, message)` issues.
-pub(super) type Refine = fn(&Map<String, Value>) -> Vec<(&'static str, String)>;
+pub(crate) type Refine = fn(&Map<String, Value>) -> Vec<(&'static str, String)>;
 
 /// A choice of a discriminated union.
-pub(super) struct Variant {
+pub(crate) struct Variant {
     pub tag: &'static str,
     /// Whether an absent discriminator also chooses it.
     pub default: bool,
     pub schema: Schema,
 }
 
-pub(super) enum Schema {
+pub(crate) enum Schema {
     /// A string of at least this many characters.
     String(usize),
     Number {
@@ -217,7 +227,7 @@ fn minimum_length(value: Option<&Value>, minimum: usize, context: &mut Context) 
 
 impl Schema {
     /// The normalised copy of `value`, or every issue with it.
-    pub(super) fn parse(&self, value: &Value) -> Result<Value, ConfigError> {
+    pub(crate) fn parse(&self, value: &Value) -> Result<Value, ConfigError> {
         let mut context = Context::default();
         let output = self.check(Some(value), &mut context);
         if context.found.is_empty() {
@@ -422,6 +432,108 @@ impl Schema {
                 context.at(*key, |c| c.report(message, true));
                 Value::Null
             }
+        }
+    }
+}
+
+/// The JSON Schema (draft 2020-12) that describes what [`Schema::parse`] accepts.
+///
+/// Objects that strip unknown keys are described as closed, so that an editor reports a key the program would ignore.
+impl Schema {
+    pub(crate) fn to_json_schema(&self) -> Value {
+        match self {
+            Self::String(0) => json!({"type": "string"}),
+            Self::String(minimum) => json!({"type": "string", "minLength": minimum}),
+            Self::Number { integer, bounds } => {
+                let mut schema = json!({"type": if *integer { "integer" } else { "number" }});
+                for bound in bounds {
+                    let (key, limit) = match *bound {
+                        Bound::AtLeast(limit) => ("minimum", limit),
+                        Bound::Above(limit) => ("exclusiveMinimum", limit),
+                        Bound::AtMost(limit) => ("maximum", limit),
+                        Bound::Below(limit) => ("exclusiveMaximum", limit),
+                    };
+                    schema[key] = if *integer {
+                        json!(limit as i64)
+                    } else {
+                        json!(limit)
+                    };
+                }
+                schema
+            }
+            Self::Boolean => json!({"type": "boolean"}),
+            Self::Null => json!({"type": "null"}),
+            Self::Enum(values) => json!({"type": "string", "enum": values}),
+            Self::Literal(literal) => json!({"type": "string", "const": literal}),
+            Self::Any => json!({}),
+            Self::Array { item, minimum } => {
+                let mut schema = json!({"type": "array", "items": item.to_json_schema()});
+                if *minimum > 0 {
+                    schema["minItems"] = json!(minimum);
+                }
+                schema
+            }
+            Self::Tuple(items) => json!({
+                "type": "array",
+                "prefixItems": items.iter().map(Self::to_json_schema).collect::<Vec<_>>(),
+                "minItems": items.len(),
+                "maxItems": items.len(),
+            }),
+            Self::Record(value) => {
+                json!({"type": "object", "additionalProperties": value.to_json_schema()})
+            }
+            Self::Union(choices) => {
+                json!({"anyOf": choices.iter().map(Self::to_json_schema).collect::<Vec<_>>()})
+            }
+            Self::Object {
+                fields,
+                unknown,
+                refine,
+            } => {
+                let mut properties = Map::new();
+                for field in fields {
+                    let mut property = field.schema.to_json_schema();
+                    if !field.description.is_empty() {
+                        property["description"] = json!(field.description);
+                    }
+                    properties.insert(field.name.to_owned(), property);
+                }
+                let required: Vec<&str> = fields
+                    .iter()
+                    .filter(|field| !field.optional)
+                    .map(|field| field.name)
+                    .collect();
+                let mut schema = json!({"type": "object", "properties": properties});
+                if !required.is_empty() {
+                    schema["required"] = json!(required);
+                }
+                if *unknown != Unknown::Keep {
+                    schema["additionalProperties"] = json!(false);
+                }
+                // The only rule JSON Schema can express is that a criterion type requires its block.
+                if refine.is_some() && fields.iter().any(|field| field.name == "targetRange") {
+                    schema["allOf"] = [
+                        ("threshold", "threshold"),
+                        ("baseline", "baseline"),
+                        ("target-range", "targetRange"),
+                    ]
+                    .into_iter()
+                    .map(|(kind, block)| {
+                        json!({
+                            "if": {"properties": {"type": {"const": kind}}, "required": ["type"]},
+                            "then": {"required": [block]},
+                        })
+                    })
+                    .collect();
+                }
+                schema
+            }
+            Self::Discriminated { variants, .. } => json!({
+                "oneOf": variants
+                    .iter()
+                    .map(|variant| variant.schema.to_json_schema())
+                    .collect::<Vec<_>>()
+            }),
         }
     }
 }

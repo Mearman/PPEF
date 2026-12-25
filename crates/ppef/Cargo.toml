@@ -11,8 +11,10 @@ readme = "../../README.md"
 [dependencies]
 futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
 indexmap = { version = "2", features = ["serde"] }
+jsonschema = { version = "0.67.0", default-features = false }
 libm = "0.2"
 ryu-js = "1"
+schemars = { version = "1.2.3", features = ["preserve_order", "indexmap2"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 sha2 = "0.10"

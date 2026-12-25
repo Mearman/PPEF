@@ -1,0 +1,4613 @@
+{
+	"source": "ppef@2.0.3",
+	"cases": [
+		{
+			"fn": "schema",
+			"name": "ppef.schema.json",
+			"args": null,
+			"expected": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"$id": "https://ppef.dev/schemas/v2.0.3/ppef.schema.json",
+				"title": "ExperimentConfig",
+				"description": "PPEF experiment configuration",
+				"type": "object",
+				"properties": {
+					"cases": {
+						"description": "Test cases to run",
+						"type": "array",
+						"items": {
+							"title": "CaseConfig",
+							"description": "Test case configuration",
+							"type": "object",
+							"properties": {
+								"exportName": {
+									"description": "Name of the export to use as case factory",
+									"type": "string",
+									"minLength": 1
+								},
+								"id": {
+									"description": "Unique case identifier",
+									"type": "string",
+									"minLength": 1
+								},
+								"inputSchema": {
+									"description": "Per-case input schema (overrides schemas.input)",
+									"type": "object",
+									"additionalProperties": {},
+									"propertyNames": {
+										"type": "string"
+									}
+								},
+								"module": {
+									"description": "Path to module file (relative to config file)",
+									"type": "string",
+									"minLength": 1
+								}
+							},
+							"required": [
+								"exportName",
+								"id",
+								"module"
+							],
+							"additionalProperties": false
+						}
+					},
+					"evaluators": {
+						"description": "Evaluator configurations to run after experiment completion",
+						"type": "array",
+						"items": {
+							"title": "EvaluatorEntry",
+							"description": "An evaluator configuration entry",
+							"oneOf": [
+								{
+									"type": "object",
+									"properties": {
+										"config": {
+											"$ref": "#/$defs/ClaimsEvaluatorConfig"
+										},
+										"type": {
+											"type": "string",
+											"const": "claims"
+										}
+									},
+									"required": [
+										"config",
+										"type"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"config": {
+											"$ref": "#/$defs/MetricsEvaluatorConfig"
+										},
+										"type": {
+											"type": "string",
+											"const": "metrics"
+										}
+									},
+									"required": [
+										"config",
+										"type"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"config": {
+											"$ref": "#/$defs/RobustnessEvaluatorConfig"
+										},
+										"type": {
+											"type": "string",
+											"const": "robustness"
+										}
+									},
+									"required": [
+										"config",
+										"type"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"config": {
+											"$ref": "#/$defs/ExploratoryEvaluatorConfig"
+										},
+										"type": {
+											"type": "string",
+											"const": "exploratory"
+										}
+									},
+									"required": [
+										"config",
+										"type"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"config": {
+											"$ref": "#/$defs/CustomEvaluatorConfig"
+										},
+										"type": {
+											"type": "string",
+											"const": "custom"
+										}
+									},
+									"required": [
+										"config",
+										"type"
+									],
+									"additionalProperties": false
+								}
+							]
+						}
+					},
+					"executor": {
+						"title": "ExecutorConfig",
+						"description": "Executor configuration",
+						"type": "object",
+						"properties": {
+							"collectProvenance": {
+								"description": "Whether to collect provenance information",
+								"type": "boolean",
+								"default": true
+							},
+							"concurrency": {
+								"description": "Number of concurrent runs",
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 256
+							},
+							"continueOnError": {
+								"description": "Continue execution if a single run fails",
+								"type": "boolean",
+								"default": true
+							},
+							"repetitions": {
+								"description": "Number of repetitions per case",
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 10000,
+								"default": 1
+							},
+							"seedBase": {
+								"description": "Random seed base",
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647,
+								"default": 42
+							},
+							"timeoutMs": {
+								"description": "Timeout per run in milliseconds (0 = no timeout)",
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 86400000,
+								"default": 0
+							}
+						},
+						"additionalProperties": false
+					},
+					"experiment": {
+						"title": "ExperimentMeta",
+						"description": "Experiment metadata",
+						"type": "object",
+						"properties": {
+							"description": {
+								"description": "Experiment description",
+								"type": "string"
+							},
+							"name": {
+								"description": "Human-readable experiment name",
+								"type": "string",
+								"minLength": 1
+							},
+							"version": {
+								"description": "Experiment version string",
+								"type": "string"
+							}
+						},
+						"required": [
+							"name"
+						],
+						"additionalProperties": false
+					},
+					"metricsExtractor": {
+						"title": "MetricsExtractorConfig",
+						"description": "Metrics extractor configuration",
+						"type": "object",
+						"properties": {
+							"exportName": {
+								"description": "Name of the export to use as metrics extractor",
+								"type": "string",
+								"minLength": 1
+							},
+							"module": {
+								"description": "Path to module file (relative to config file)",
+								"type": "string",
+								"minLength": 1
+							}
+						},
+						"required": [
+							"exportName",
+							"module"
+						],
+						"additionalProperties": false
+					},
+					"output": {
+						"title": "OutputConfig",
+						"description": "Output configuration",
+						"type": "object",
+						"properties": {
+							"aggregate": {
+								"description": "Whether to aggregate results",
+								"type": "boolean",
+								"default": true
+							},
+							"format": {
+								"description": "Output format",
+								"type": "string",
+								"enum": [
+									"json",
+									"json-pretty"
+								],
+								"default": "json-pretty"
+							},
+							"path": {
+								"description": "Output directory path",
+								"type": "string"
+							}
+						},
+						"additionalProperties": false
+					},
+					"schemas": {
+						"description": "Optional JSON Schemas for input/output validation",
+						"type": "object",
+						"properties": {
+							"input": {
+								"description": "Schema for case inputs",
+								"type": "object",
+								"additionalProperties": {},
+								"propertyNames": {
+									"type": "string"
+								}
+							},
+							"output": {
+								"description": "Schema for SUT outputs",
+								"type": "object",
+								"additionalProperties": {},
+								"propertyNames": {
+									"type": "string"
+								}
+							}
+						},
+						"additionalProperties": false
+					},
+					"suts": {
+						"description": "Systems Under Test to evaluate",
+						"type": "array",
+						"items": {
+							"title": "SutConfig",
+							"description": "System Under Test configuration",
+							"type": "object",
+							"properties": {
+								"binaryArgs": {
+									"description": "Arguments to pass to binary command",
+									"type": "array",
+									"items": {
+										"type": "string"
+									}
+								},
+								"binaryCommand": {
+									"description": "Command to execute (when type=\"binary\")",
+									"type": "string"
+								},
+								"binaryInputFormat": {
+									"description": "How to serialize inputs to stdin",
+									"type": "string",
+									"enum": [
+										"json",
+										"raw",
+										"lines"
+									]
+								},
+								"binaryOutputFormat": {
+									"description": "How to deserialize stdout",
+									"type": "string",
+									"enum": [
+										"json",
+										"raw",
+										"lines"
+									]
+								},
+								"binaryTimeout": {
+									"description": "Binary SUT timeout per run in milliseconds",
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 86400000
+								},
+								"config": {
+									"description": "Optional configuration to pass to factory",
+									"type": "object",
+									"additionalProperties": {},
+									"propertyNames": {
+										"type": "string"
+									}
+								},
+								"exportName": {
+									"description": "Name of the export to use as factory",
+									"type": "string",
+									"minLength": 1
+								},
+								"id": {
+									"description": "Unique SUT identifier",
+									"type": "string",
+									"minLength": 1
+								},
+								"module": {
+									"description": "Path to module file (relative to config file)",
+									"type": "string",
+									"minLength": 1
+								},
+								"outputSchema": {
+									"description": "Per-SUT output schema (overrides schemas.output)",
+									"type": "object",
+									"additionalProperties": {},
+									"propertyNames": {
+										"type": "string"
+									}
+								},
+								"registration": {
+									"title": "SutRegistration",
+									"description": "SUT registration metadata",
+									"type": "object",
+									"properties": {
+										"description": {
+											"description": "Optional SUT description",
+											"type": "string"
+										},
+										"name": {
+											"description": "Human-readable SUT name",
+											"type": "string",
+											"minLength": 1
+										},
+										"role": {
+											"description": "Role of the SUT in evaluation",
+											"type": "string",
+											"oneOf": [
+												{
+													"description": "The system being evaluated; the novel algorithm or implementation",
+													"const": "primary"
+												},
+												{
+													"description": "A reference implementation for comparison",
+													"const": "baseline"
+												},
+												{
+													"description": "Ground truth provider; defines correct answers",
+													"const": "oracle"
+												}
+											]
+										},
+										"tags": {
+											"description": "Searchable tags",
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"version": {
+											"description": "SUT version string",
+											"type": "string",
+											"minLength": 1
+										}
+									},
+									"required": [
+										"name",
+										"role",
+										"version"
+									],
+									"additionalProperties": false
+								},
+								"type": {
+									"description": "SUT type: \"module\" (default) or \"binary\"",
+									"type": "string",
+									"enum": [
+										"module",
+										"binary"
+									]
+								}
+							},
+							"required": [
+								"exportName",
+								"id",
+								"module",
+								"registration"
+							],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"cases",
+					"executor",
+					"experiment",
+					"metricsExtractor",
+					"output",
+					"suts"
+				],
+				"additionalProperties": false,
+				"examples": [
+					{
+						"cases": [
+							{
+								"exportName": "createCase",
+								"id": "hello-world",
+								"module": "./case.mjs"
+							}
+						],
+						"executor": {
+							"repetitions": 3
+						},
+						"experiment": {
+							"description": "Compare string length implementations",
+							"name": "string-length"
+						},
+						"metricsExtractor": {
+							"exportName": "extract",
+							"module": "./metrics.mjs"
+						},
+						"output": {
+							"path": "./results"
+						},
+						"suts": [
+							{
+								"exportName": "createSut",
+								"id": "builtin-length",
+								"module": "./sut.mjs",
+								"registration": {
+									"name": "Built-in .length",
+									"role": "primary",
+									"version": "1.0.0"
+								}
+							}
+						]
+					}
+				],
+				"$defs": {
+					"AggregatedResult": {
+						"title": "AggregatedResult",
+						"description": "Aggregated result for a SUT",
+						"type": "object",
+						"properties": {
+							"caseClass": {
+								"description": "Case class (if grouped)",
+								"type": "string"
+							},
+							"comparisons": {
+								"description": "Comparisons with baselines",
+								"type": "object",
+								"additionalProperties": {
+									"title": "ComparisonMetrics",
+									"description": "Comparison metrics between primary and baseline SUTs",
+									"type": "object",
+									"properties": {
+										"betterRate": {
+											"description": "Win rate (% of cases where primary beats baseline)",
+											"type": "number"
+										},
+										"deltas": {
+											"description": "Absolute deltas (primary - baseline)",
+											"type": "object",
+											"additionalProperties": {
+												"type": "number"
+											},
+											"propertyNames": {
+												"type": "string"
+											}
+										},
+										"effectSize": {
+											"description": "Effect size (Cohen's d_z)",
+											"type": "number"
+										},
+										"pValue": {
+											"description": "Statistical significance (p-value)",
+											"type": "number"
+										},
+										"ratios": {
+											"description": "Ratios (primary / baseline)",
+											"type": "object",
+											"additionalProperties": {
+												"type": "number"
+											},
+											"propertyNames": {
+												"type": "string"
+											}
+										},
+										"testedMetric": {
+											"description": "Metric the test and effect size refer to",
+											"type": "string"
+										},
+										"wStatistic": {
+											"description": "Wilcoxon signed-rank statistic",
+											"type": "number"
+										}
+									},
+									"required": [
+										"deltas",
+										"ratios"
+									],
+									"additionalProperties": false
+								},
+								"propertyNames": {
+									"type": "string"
+								}
+							},
+							"correctness": {
+								"type": "object",
+								"properties": {
+									"failureBreakdown": {
+										"description": "Breakdown of failure types",
+										"type": "object",
+										"additionalProperties": {
+											"type": "number"
+										},
+										"propertyNames": {
+											"type": "string"
+										}
+									},
+									"matchesExpectedRate": {
+										"description": "Fraction of runs matching expected",
+										"type": "number"
+									},
+									"producedOutputRate": {
+										"description": "Fraction of runs that produced any output",
+										"type": "number"
+									},
+									"validRate": {
+										"description": "Fraction of runs that produced valid output",
+										"type": "number"
+									}
+								},
+								"required": [
+									"producedOutputRate",
+									"validRate"
+								],
+								"additionalProperties": false
+							},
+							"coverage": {
+								"title": "CoverageMetrics",
+								"description": "Coverage information",
+								"type": "object",
+								"properties": {
+									"caseCoverage": {
+										"description": "Fraction of cases covered",
+										"type": "number"
+									},
+									"metricCoverage": {
+										"description": "Metric availability (metric name -> coverage fraction)",
+										"type": "object",
+										"additionalProperties": {
+											"type": "number"
+										},
+										"propertyNames": {
+											"type": "string"
+										}
+									},
+									"missingCases": {
+										"description": "Missing case IDs",
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									}
+								},
+								"required": [
+									"caseCoverage",
+									"metricCoverage"
+								],
+								"additionalProperties": false
+							},
+							"group": {
+								"type": "object",
+								"properties": {
+									"caseCount": {
+										"description": "Number of unique cases",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"configHash": {
+										"description": "Hash of configuration",
+										"type": "string"
+									},
+									"runCount": {
+										"description": "Number of runs in this aggregate",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									}
+								},
+								"required": [
+									"caseCount",
+									"runCount"
+								],
+								"additionalProperties": false
+							},
+							"metadata": {
+								"description": "Additional metadata",
+								"type": "object",
+								"additionalProperties": {
+									"type": [
+										"string",
+										"number",
+										"boolean",
+										"null"
+									]
+								},
+								"propertyNames": {
+									"type": "string"
+								}
+							},
+							"metrics": {
+								"description": "Aggregated metrics (metric name -> summary stats)",
+								"type": "object",
+								"additionalProperties": {
+									"title": "SummaryStats",
+									"description": "Summary statistics for a numeric metric",
+									"type": "object",
+									"properties": {
+										"confidence95": {
+											"description": "95% confidence interval [lower, upper]",
+											"type": "array",
+											"items": false,
+											"minItems": 2,
+											"maxItems": 2,
+											"prefixItems": [
+												{
+													"type": "number"
+												},
+												{
+													"type": "number"
+												}
+											]
+										},
+										"max": {
+											"description": "Maximum value",
+											"type": "number"
+										},
+										"mean": {
+											"description": "Arithmetic mean",
+											"type": "number"
+										},
+										"median": {
+											"description": "Median (50th percentile)",
+											"type": "number"
+										},
+										"min": {
+											"description": "Minimum value",
+											"type": "number"
+										},
+										"n": {
+											"description": "Number of observations",
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 2147483647
+										},
+										"p25": {
+											"description": "25th percentile",
+											"type": "number"
+										},
+										"p75": {
+											"description": "75th percentile",
+											"type": "number"
+										},
+										"std": {
+											"description": "Standard deviation (sample)",
+											"type": "number"
+										},
+										"sum": {
+											"description": "Sum of all values",
+											"type": "number"
+										}
+									},
+									"required": [
+										"max",
+										"mean",
+										"median",
+										"min",
+										"n"
+									],
+									"additionalProperties": false
+								},
+								"propertyNames": {
+									"type": "string"
+								}
+							},
+							"sut": {
+								"description": "SUT identifier",
+								"type": "string"
+							},
+							"sutRole": {
+								"description": "Role of the SUT in evaluation",
+								"type": "string",
+								"oneOf": [
+									{
+										"description": "The system being evaluated; the novel algorithm or implementation",
+										"const": "primary"
+									},
+									{
+										"description": "A reference implementation for comparison",
+										"const": "baseline"
+									},
+									{
+										"description": "Ground truth provider; defines correct answers",
+										"const": "oracle"
+									}
+								]
+							}
+						},
+						"required": [
+							"correctness",
+							"group",
+							"metrics",
+							"sut",
+							"sutRole"
+						],
+						"additionalProperties": false
+					},
+					"AggregationOutput": {
+						"title": "AggregationOutput",
+						"description": "Complete aggregation output",
+						"type": "object",
+						"properties": {
+							"aggregates": {
+								"description": "Aggregated results",
+								"type": "array",
+								"items": {
+									"title": "AggregatedResult",
+									"description": "Aggregated result for a SUT",
+									"type": "object",
+									"properties": {
+										"caseClass": {
+											"description": "Case class (if grouped)",
+											"type": "string"
+										},
+										"comparisons": {
+											"description": "Comparisons with baselines",
+											"type": "object",
+											"additionalProperties": {
+												"title": "ComparisonMetrics",
+												"description": "Comparison metrics between primary and baseline SUTs",
+												"type": "object",
+												"properties": {
+													"betterRate": {
+														"description": "Win rate (% of cases where primary beats baseline)",
+														"type": "number"
+													},
+													"deltas": {
+														"description": "Absolute deltas (primary - baseline)",
+														"type": "object",
+														"additionalProperties": {
+															"type": "number"
+														},
+														"propertyNames": {
+															"type": "string"
+														}
+													},
+													"effectSize": {
+														"description": "Effect size (Cohen's d_z)",
+														"type": "number"
+													},
+													"pValue": {
+														"description": "Statistical significance (p-value)",
+														"type": "number"
+													},
+													"ratios": {
+														"description": "Ratios (primary / baseline)",
+														"type": "object",
+														"additionalProperties": {
+															"type": "number"
+														},
+														"propertyNames": {
+															"type": "string"
+														}
+													},
+													"testedMetric": {
+														"description": "Metric the test and effect size refer to",
+														"type": "string"
+													},
+													"wStatistic": {
+														"description": "Wilcoxon signed-rank statistic",
+														"type": "number"
+													}
+												},
+												"required": [
+													"deltas",
+													"ratios"
+												],
+												"additionalProperties": false
+											},
+											"propertyNames": {
+												"type": "string"
+											}
+										},
+										"correctness": {
+											"type": "object",
+											"properties": {
+												"failureBreakdown": {
+													"description": "Breakdown of failure types",
+													"type": "object",
+													"additionalProperties": {
+														"type": "number"
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"matchesExpectedRate": {
+													"description": "Fraction of runs matching expected",
+													"type": "number"
+												},
+												"producedOutputRate": {
+													"description": "Fraction of runs that produced any output",
+													"type": "number"
+												},
+												"validRate": {
+													"description": "Fraction of runs that produced valid output",
+													"type": "number"
+												}
+											},
+											"required": [
+												"producedOutputRate",
+												"validRate"
+											],
+											"additionalProperties": false
+										},
+										"coverage": {
+											"title": "CoverageMetrics",
+											"description": "Coverage information",
+											"type": "object",
+											"properties": {
+												"caseCoverage": {
+													"description": "Fraction of cases covered",
+													"type": "number"
+												},
+												"metricCoverage": {
+													"description": "Metric availability (metric name -> coverage fraction)",
+													"type": "object",
+													"additionalProperties": {
+														"type": "number"
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"missingCases": {
+													"description": "Missing case IDs",
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"caseCoverage",
+												"metricCoverage"
+											],
+											"additionalProperties": false
+										},
+										"group": {
+											"type": "object",
+											"properties": {
+												"caseCount": {
+													"description": "Number of unique cases",
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 2147483647
+												},
+												"configHash": {
+													"description": "Hash of configuration",
+													"type": "string"
+												},
+												"runCount": {
+													"description": "Number of runs in this aggregate",
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 2147483647
+												}
+											},
+											"required": [
+												"caseCount",
+												"runCount"
+											],
+											"additionalProperties": false
+										},
+										"metadata": {
+											"description": "Additional metadata",
+											"type": "object",
+											"additionalProperties": {
+												"type": [
+													"string",
+													"number",
+													"boolean",
+													"null"
+												]
+											},
+											"propertyNames": {
+												"type": "string"
+											}
+										},
+										"metrics": {
+											"description": "Aggregated metrics (metric name -> summary stats)",
+											"type": "object",
+											"additionalProperties": {
+												"title": "SummaryStats",
+												"description": "Summary statistics for a numeric metric",
+												"type": "object",
+												"properties": {
+													"confidence95": {
+														"description": "95% confidence interval [lower, upper]",
+														"type": "array",
+														"items": false,
+														"minItems": 2,
+														"maxItems": 2,
+														"prefixItems": [
+															{
+																"type": "number"
+															},
+															{
+																"type": "number"
+															}
+														]
+													},
+													"max": {
+														"description": "Maximum value",
+														"type": "number"
+													},
+													"mean": {
+														"description": "Arithmetic mean",
+														"type": "number"
+													},
+													"median": {
+														"description": "Median (50th percentile)",
+														"type": "number"
+													},
+													"min": {
+														"description": "Minimum value",
+														"type": "number"
+													},
+													"n": {
+														"description": "Number of observations",
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 2147483647
+													},
+													"p25": {
+														"description": "25th percentile",
+														"type": "number"
+													},
+													"p75": {
+														"description": "75th percentile",
+														"type": "number"
+													},
+													"std": {
+														"description": "Standard deviation (sample)",
+														"type": "number"
+													},
+													"sum": {
+														"description": "Sum of all values",
+														"type": "number"
+													}
+												},
+												"required": [
+													"max",
+													"mean",
+													"median",
+													"min",
+													"n"
+												],
+												"additionalProperties": false
+											},
+											"propertyNames": {
+												"type": "string"
+											}
+										},
+										"sut": {
+											"description": "SUT identifier",
+											"type": "string"
+										},
+										"sutRole": {
+											"description": "Role of the SUT in evaluation",
+											"type": "string",
+											"oneOf": [
+												{
+													"description": "The system being evaluated; the novel algorithm or implementation",
+													"const": "primary"
+												},
+												{
+													"description": "A reference implementation for comparison",
+													"const": "baseline"
+												},
+												{
+													"description": "Ground truth provider; defines correct answers",
+													"const": "oracle"
+												}
+											]
+										}
+									},
+									"required": [
+										"correctness",
+										"group",
+										"metrics",
+										"sut",
+										"sutRole"
+									],
+									"additionalProperties": false
+								}
+							},
+							"metadata": {
+								"description": "Global metadata",
+								"type": "object",
+								"properties": {
+									"caseClassesIncluded": {
+										"description": "Case classes included",
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"sutsIncluded": {
+										"description": "SUTs included",
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"totalCases": {
+										"description": "Total unique cases",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"totalRuns": {
+										"description": "Total runs processed",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									}
+								},
+								"required": [
+									"sutsIncluded",
+									"totalCases",
+									"totalRuns"
+								],
+								"additionalProperties": false
+							},
+							"timestamp": {
+								"description": "Generation timestamp",
+								"type": "string"
+							},
+							"version": {
+								"description": "Schema version",
+								"type": "string"
+							}
+						},
+						"required": [
+							"aggregates",
+							"timestamp",
+							"version"
+						],
+						"additionalProperties": false
+					},
+					"ClaimEvaluationSummary": {
+						"title": "ClaimEvaluationSummary",
+						"description": "Summary of all claim evaluations",
+						"type": "object",
+						"properties": {
+							"evaluations": {
+								"description": "Individual claim evaluations",
+								"type": "array",
+								"items": {
+									"title": "ClaimEvaluation",
+									"description": "Result of evaluating a single claim",
+									"type": "object",
+									"properties": {
+										"claim": {
+											"title": "EvaluationClaimOutput",
+											"description": "The claim being evaluated",
+											"type": "object",
+											"properties": {
+												"baseline": {
+													"description": "Comparator",
+													"type": "string"
+												},
+												"claimId": {
+													"description": "Unique identifier for this claim",
+													"type": "string"
+												},
+												"description": {
+													"description": "Human-readable description",
+													"type": "string"
+												},
+												"direction": {
+													"description": "Asserted direction",
+													"type": "string",
+													"enum": [
+														"greater",
+														"less"
+													]
+												},
+												"kind": {
+													"type": "string",
+													"enum": [
+														"interval",
+														"point",
+														"documented"
+													]
+												},
+												"metric": {
+													"description": "Metric being assessed",
+													"type": "string"
+												},
+												"scope": {
+													"description": "Scope of claim validity",
+													"type": "string",
+													"oneOf": [
+														{
+															"description": "Claim applies across all cases and conditions",
+															"const": "global"
+														},
+														{
+															"description": "Claim applies within a specific case class",
+															"const": "caseClass"
+														},
+														{
+															"description": "Claim applies within a parameter range",
+															"const": "parameterRange"
+														},
+														{
+															"description": "Claim applies to local structural properties",
+															"const": "localStructure"
+														}
+													]
+												},
+												"sut": {
+													"description": "SUT being evaluated",
+													"type": "string"
+												},
+												"threshold": {
+													"description": "Threshold",
+													"type": "number"
+												}
+											},
+											"required": [
+												"claimId",
+												"description",
+												"scope"
+											],
+											"additionalProperties": {}
+										},
+										"evidence": {
+											"title": "ClaimEvidence",
+											"description": "Supporting evidence",
+											"type": "object",
+											"properties": {
+												"adjustedPValue": {
+													"description": "Benjamini-Hochberg adjusted p-value",
+													"type": "number"
+												},
+												"baselineValue": {
+													"description": "Mean baseline value",
+													"type": "number"
+												},
+												"delta": {
+													"description": "primaryValue - baselineValue",
+													"type": "number"
+												},
+												"effectSize": {
+													"description": "Cohen's d_z, or d when independent",
+													"type": "number"
+												},
+												"excludedCases": {
+													"description": "Cases with runs but no observation",
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 2147483647
+												},
+												"interval": {
+													"description": "Bias-corrected bootstrap interval",
+													"type": "object",
+													"properties": {
+														"level": {
+															"description": "Confidence level",
+															"type": "number"
+														},
+														"lower": {
+															"type": "number"
+														},
+														"upper": {
+															"type": "number"
+														}
+													},
+													"required": [
+														"level",
+														"lower",
+														"upper"
+													],
+													"additionalProperties": false
+												},
+												"n": {
+													"description": "Number of observations",
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 2147483647
+												},
+												"primaryValue": {
+													"description": "Mean SUT value",
+													"type": "number"
+												},
+												"pValue": {
+													"description": "Unadjusted p-value",
+													"type": "number"
+												},
+												"ratio": {
+													"description": "primaryValue / baselineValue",
+													"type": "number"
+												},
+												"secondary": {
+													"description": "Outcome at the secondary level",
+													"type": "object",
+													"properties": {
+														"interval": {
+															"type": "object",
+															"properties": {
+																"level": {
+																	"description": "Confidence level",
+																	"type": "number"
+																},
+																"lower": {
+																	"type": "number"
+																},
+																"upper": {
+																	"type": "number"
+																}
+															},
+															"required": [
+																"level",
+																"lower",
+																"upper"
+															],
+															"additionalProperties": false
+														},
+														"status": {
+															"description": "Status of a claim evaluation",
+															"type": "string",
+															"enum": [
+																"satisfied",
+																"violated",
+																"inconclusive",
+																"pending"
+															]
+														}
+													},
+													"required": [
+														"interval",
+														"status"
+													],
+													"additionalProperties": false
+												},
+												"significant": {
+													"description": "Rejected, with an interval excluding zero",
+													"type": "boolean"
+												},
+												"test": {
+													"type": "string",
+													"enum": [
+														"wilcoxon-signed-rank",
+														"mann-whitney-u"
+													]
+												}
+											},
+											"required": [
+												"n"
+											],
+											"additionalProperties": false
+										},
+										"inconclusiveReason": {
+											"description": "Reason for inconclusive status",
+											"type": "string"
+										},
+										"notes": {
+											"description": "Additional notes",
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"pendingReason": {
+											"description": "Reason for pending status",
+											"type": "string"
+										},
+										"settings": {
+											"description": "Results of each setting",
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"evidence": {
+														"title": "ClaimEvidence",
+														"description": "Evidence supporting a claim evaluation",
+														"type": "object",
+														"properties": {
+															"adjustedPValue": {
+																"description": "Benjamini-Hochberg adjusted p-value",
+																"type": "number"
+															},
+															"baselineValue": {
+																"description": "Mean baseline value",
+																"type": "number"
+															},
+															"delta": {
+																"description": "primaryValue - baselineValue",
+																"type": "number"
+															},
+															"effectSize": {
+																"description": "Cohen's d_z, or d when independent",
+																"type": "number"
+															},
+															"excludedCases": {
+																"description": "Cases with runs but no observation",
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 2147483647
+															},
+															"interval": {
+																"description": "Bias-corrected bootstrap interval",
+																"type": "object",
+																"properties": {
+																	"level": {
+																		"description": "Confidence level",
+																		"type": "number"
+																	},
+																	"lower": {
+																		"type": "number"
+																	},
+																	"upper": {
+																		"type": "number"
+																	}
+																},
+																"required": [
+																	"level",
+																	"lower",
+																	"upper"
+																],
+																"additionalProperties": false
+															},
+															"n": {
+																"description": "Number of observations",
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 2147483647
+															},
+															"primaryValue": {
+																"description": "Mean SUT value",
+																"type": "number"
+															},
+															"pValue": {
+																"description": "Unadjusted p-value",
+																"type": "number"
+															},
+															"ratio": {
+																"description": "primaryValue / baselineValue",
+																"type": "number"
+															},
+															"secondary": {
+																"description": "Outcome at the secondary level",
+																"type": "object",
+																"properties": {
+																	"interval": {
+																		"type": "object",
+																		"properties": {
+																			"level": {
+																				"description": "Confidence level",
+																				"type": "number"
+																			},
+																			"lower": {
+																				"type": "number"
+																			},
+																			"upper": {
+																				"type": "number"
+																			}
+																		},
+																		"required": [
+																			"level",
+																			"lower",
+																			"upper"
+																		],
+																		"additionalProperties": false
+																	},
+																	"status": {
+																		"description": "Status of a claim evaluation",
+																		"type": "string",
+																		"enum": [
+																			"satisfied",
+																			"violated",
+																			"inconclusive",
+																			"pending"
+																		]
+																	}
+																},
+																"required": [
+																	"interval",
+																	"status"
+																],
+																"additionalProperties": false
+															},
+															"significant": {
+																"description": "Rejected, with an interval excluding zero",
+																"type": "boolean"
+															},
+															"test": {
+																"type": "string",
+																"enum": [
+																	"wilcoxon-signed-rank",
+																	"mann-whitney-u"
+																]
+															}
+														},
+														"required": [
+															"n"
+														],
+														"additionalProperties": false
+													},
+													"reason": {
+														"type": "string"
+													},
+													"settingId": {
+														"type": "string"
+													},
+													"status": {
+														"description": "Status of a claim evaluation",
+														"type": "string",
+														"enum": [
+															"satisfied",
+															"violated",
+															"inconclusive",
+															"pending"
+														]
+													}
+												},
+												"required": [
+													"evidence",
+													"settingId",
+													"status"
+												],
+												"additionalProperties": false
+											}
+										},
+										"status": {
+											"description": "Status of a claim evaluation",
+											"type": "string",
+											"enum": [
+												"satisfied",
+												"violated",
+												"inconclusive",
+												"pending"
+											]
+										},
+										"tallies": {
+											"description": "Settings by status",
+											"type": "object",
+											"properties": {
+												"inconclusive": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 2147483647
+												},
+												"pending": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 2147483647
+												},
+												"satisfied": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 2147483647
+												},
+												"violated": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 2147483647
+												}
+											},
+											"required": [
+												"inconclusive",
+												"pending",
+												"satisfied",
+												"violated"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"claim",
+										"status"
+									],
+									"additionalProperties": false
+								}
+							},
+							"summary": {
+								"type": "object",
+								"properties": {
+									"inconclusive": {
+										"description": "Claims inconclusive",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"pending": {
+										"description": "Claims pending",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"satisfactionRate": {
+										"description": "Satisfaction rate (satisfied / (satisfied + violated))",
+										"type": "number"
+									},
+									"satisfied": {
+										"description": "Claims satisfied",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"total": {
+										"description": "Total claims evaluated",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"violated": {
+										"description": "Claims violated",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									}
+								},
+								"required": [
+									"inconclusive",
+									"pending",
+									"satisfactionRate",
+									"satisfied",
+									"total",
+									"violated"
+								],
+								"additionalProperties": false
+							},
+							"timestamp": {
+								"description": "Generation timestamp",
+								"type": "string"
+							},
+							"version": {
+								"description": "Schema version",
+								"type": "string"
+							}
+						},
+						"required": [
+							"evaluations",
+							"summary",
+							"timestamp",
+							"version"
+						],
+						"additionalProperties": false
+					},
+					"ClaimsEvaluatorConfig": {
+						"title": "ClaimsEvaluatorConfig",
+						"description": "Configuration for the claims evaluator",
+						"type": "object",
+						"properties": {
+							"$schema": {
+								"description": "JSON schema of the file, for editors",
+								"type": "string"
+							},
+							"claims": {
+								"description": "Claims to evaluate",
+								"type": "array",
+								"items": {
+									"title": "EvaluationClaim",
+									"description": "An evaluation claim (hypothesis)",
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"baseline": {
+													"description": "Comparator; omit for an absolute claim",
+													"type": "string",
+													"minLength": 1
+												},
+												"citation": {
+													"description": "Citation/reference for the claim",
+													"type": "string"
+												},
+												"claimId": {
+													"description": "Unique claim identifier",
+													"type": "string",
+													"minLength": 1
+												},
+												"description": {
+													"description": "Human-readable claim description",
+													"type": "string",
+													"minLength": 1
+												},
+												"direction": {
+													"description": "Asserted direction",
+													"type": "string",
+													"enum": [
+														"greater",
+														"less"
+													]
+												},
+												"family": {
+													"description": "Benjamini-Hochberg family (default: metric)",
+													"type": "string",
+													"minLength": 1
+												},
+												"kind": {
+													"type": "string",
+													"const": "interval"
+												},
+												"metric": {
+													"description": "Metric being assessed",
+													"type": "string",
+													"minLength": 1
+												},
+												"pairing": {
+													"description": "Default: paired",
+													"type": "string",
+													"enum": [
+														"paired",
+														"independent"
+													]
+												},
+												"pairingRationale": {
+													"description": "Why no pairing exists",
+													"type": "string",
+													"minLength": 1
+												},
+												"parameterRanges": {
+													"description": "Inclusive [minimum, maximum] by run configuration key",
+													"type": "object",
+													"additionalProperties": {
+														"type": "array",
+														"items": false,
+														"minItems": 2,
+														"maxItems": 2,
+														"prefixItems": [
+															{
+																"type": "number"
+															},
+															{
+																"type": "number"
+															}
+														]
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"scope": {
+													"description": "Scope of claim validity",
+													"type": "string",
+													"oneOf": [
+														{
+															"description": "Claim applies across all cases and conditions",
+															"const": "global"
+														},
+														{
+															"description": "Claim applies within a specific case class",
+															"const": "caseClass"
+														},
+														{
+															"description": "Claim applies within a parameter range",
+															"const": "parameterRange"
+														},
+														{
+															"description": "Claim applies to local structural properties",
+															"const": "localStructure"
+														}
+													]
+												},
+												"scopeConstraints": {
+													"description": "Allowed values by key: caseClass, or a run configuration key",
+													"type": "object",
+													"additionalProperties": {
+														"anyOf": [
+															{
+																"type": [
+																	"string",
+																	"number",
+																	"boolean",
+																	"null"
+																]
+															},
+															{
+																"type": "array",
+																"items": {
+																	"type": [
+																		"string",
+																		"number",
+																		"boolean",
+																		"null"
+																	]
+																}
+															}
+														]
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"secondarySignificanceLevel": {
+													"description": "Stricter level, reported",
+													"type": "number",
+													"exclusiveMinimum": 0,
+													"exclusiveMaximum": 1
+												},
+												"settings": {
+													"description": "Settings the claim is judged in",
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"baseline": {
+																"description": "Baseline of this setting",
+																"type": "string",
+																"minLength": 1
+															},
+															"parameterRanges": {
+																"description": "Inclusive [minimum, maximum] by run configuration key",
+																"type": "object",
+																"additionalProperties": {
+																	"type": "array",
+																	"items": false,
+																	"minItems": 2,
+																	"maxItems": 2,
+																	"prefixItems": [
+																		{
+																			"type": "number"
+																		},
+																		{
+																			"type": "number"
+																		}
+																	]
+																},
+																"propertyNames": {
+																	"type": "string"
+																}
+															},
+															"scopeConstraints": {
+																"description": "Allowed values by key: caseClass, or a run configuration key",
+																"type": "object",
+																"additionalProperties": {
+																	"anyOf": [
+																		{
+																			"type": [
+																				"string",
+																				"number",
+																				"boolean",
+																				"null"
+																			]
+																		},
+																		{
+																			"type": "array",
+																			"items": {
+																				"type": [
+																					"string",
+																					"number",
+																					"boolean",
+																					"null"
+																				]
+																			}
+																		}
+																	]
+																},
+																"propertyNames": {
+																	"type": "string"
+																}
+															},
+															"settingId": {
+																"description": "Unique setting identifier",
+																"type": "string",
+																"minLength": 1
+															},
+															"sut": {
+																"description": "SUT of this setting",
+																"type": "string",
+																"minLength": 1
+															}
+														},
+														"required": [
+															"settingId"
+														],
+														"additionalProperties": false
+													},
+													"minItems": 1
+												},
+												"significanceLevel": {
+													"description": "Primary level (default: 0.05)",
+													"type": "number",
+													"exclusiveMinimum": 0,
+													"exclusiveMaximum": 1
+												},
+												"sut": {
+													"description": "SUT being evaluated",
+													"type": "string",
+													"minLength": 1
+												},
+												"tags": {
+													"description": "Tags for filtering",
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												},
+												"threshold": {
+													"description": "Threshold on the difference, or on the value",
+													"type": "number"
+												}
+											},
+											"required": [
+												"claimId",
+												"description",
+												"direction",
+												"metric",
+												"scope",
+												"sut"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"citation": {
+													"description": "Citation/reference for the claim",
+													"type": "string"
+												},
+												"claimId": {
+													"description": "Unique claim identifier",
+													"type": "string",
+													"minLength": 1
+												},
+												"description": {
+													"description": "Human-readable claim description",
+													"type": "string",
+													"minLength": 1
+												},
+												"direction": {
+													"description": "Asserted direction",
+													"type": "string",
+													"enum": [
+														"greater",
+														"less"
+													]
+												},
+												"kind": {
+													"type": "string",
+													"const": "point"
+												},
+												"metric": {
+													"description": "Metric being assessed",
+													"type": "string",
+													"minLength": 1
+												},
+												"parameterRanges": {
+													"description": "Inclusive [minimum, maximum] by run configuration key",
+													"type": "object",
+													"additionalProperties": {
+														"type": "array",
+														"items": false,
+														"minItems": 2,
+														"maxItems": 2,
+														"prefixItems": [
+															{
+																"type": "number"
+															},
+															{
+																"type": "number"
+															}
+														]
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"scope": {
+													"description": "Scope of claim validity",
+													"type": "string",
+													"oneOf": [
+														{
+															"description": "Claim applies across all cases and conditions",
+															"const": "global"
+														},
+														{
+															"description": "Claim applies within a specific case class",
+															"const": "caseClass"
+														},
+														{
+															"description": "Claim applies within a parameter range",
+															"const": "parameterRange"
+														},
+														{
+															"description": "Claim applies to local structural properties",
+															"const": "localStructure"
+														}
+													]
+												},
+												"scopeConstraints": {
+													"description": "Allowed values by key: caseClass, or a run configuration key",
+													"type": "object",
+													"additionalProperties": {
+														"anyOf": [
+															{
+																"type": [
+																	"string",
+																	"number",
+																	"boolean",
+																	"null"
+																]
+															},
+															{
+																"type": "array",
+																"items": {
+																	"type": [
+																		"string",
+																		"number",
+																		"boolean",
+																		"null"
+																	]
+																}
+															}
+														]
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"settings": {
+													"description": "Settings the claim is judged in",
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"baseline": {
+																"description": "Baseline of this setting",
+																"type": "string",
+																"minLength": 1
+															},
+															"parameterRanges": {
+																"description": "Inclusive [minimum, maximum] by run configuration key",
+																"type": "object",
+																"additionalProperties": {
+																	"type": "array",
+																	"items": false,
+																	"minItems": 2,
+																	"maxItems": 2,
+																	"prefixItems": [
+																		{
+																			"type": "number"
+																		},
+																		{
+																			"type": "number"
+																		}
+																	]
+																},
+																"propertyNames": {
+																	"type": "string"
+																}
+															},
+															"scopeConstraints": {
+																"description": "Allowed values by key: caseClass, or a run configuration key",
+																"type": "object",
+																"additionalProperties": {
+																	"anyOf": [
+																		{
+																			"type": [
+																				"string",
+																				"number",
+																				"boolean",
+																				"null"
+																			]
+																		},
+																		{
+																			"type": "array",
+																			"items": {
+																				"type": [
+																					"string",
+																					"number",
+																					"boolean",
+																					"null"
+																				]
+																			}
+																		}
+																	]
+																},
+																"propertyNames": {
+																	"type": "string"
+																}
+															},
+															"settingId": {
+																"description": "Unique setting identifier",
+																"type": "string",
+																"minLength": 1
+															},
+															"sut": {
+																"description": "SUT of this setting",
+																"type": "string",
+																"minLength": 1
+															}
+														},
+														"required": [
+															"settingId"
+														],
+														"additionalProperties": false
+													},
+													"minItems": 1
+												},
+												"sut": {
+													"description": "SUT being evaluated",
+													"type": "string",
+													"minLength": 1
+												},
+												"tags": {
+													"description": "Tags for filtering",
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												},
+												"threshold": {
+													"description": "Fixed reference value",
+													"type": "number"
+												}
+											},
+											"required": [
+												"claimId",
+												"description",
+												"direction",
+												"kind",
+												"metric",
+												"scope",
+												"sut",
+												"threshold"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"citation": {
+													"description": "Citation/reference for the claim",
+													"type": "string"
+												},
+												"claimId": {
+													"description": "Unique claim identifier",
+													"type": "string",
+													"minLength": 1
+												},
+												"description": {
+													"description": "Human-readable claim description",
+													"type": "string",
+													"minLength": 1
+												},
+												"documentation": {
+													"description": "Documented comparison with prior work; pending without one",
+													"type": "object",
+													"properties": {
+														"citations": {
+															"type": "array",
+															"items": {
+																"type": "string",
+																"minLength": 1
+															},
+															"minItems": 1
+														},
+														"comparison": {
+															"type": "string",
+															"minLength": 1
+														},
+														"outcome": {
+															"type": "string",
+															"enum": [
+																"satisfied",
+																"violated",
+																"inconclusive"
+															]
+														}
+													},
+													"required": [
+														"citations",
+														"comparison",
+														"outcome"
+													],
+													"additionalProperties": false
+												},
+												"kind": {
+													"type": "string",
+													"const": "documented"
+												},
+												"scope": {
+													"description": "Scope of claim validity",
+													"type": "string",
+													"oneOf": [
+														{
+															"description": "Claim applies across all cases and conditions",
+															"const": "global"
+														},
+														{
+															"description": "Claim applies within a specific case class",
+															"const": "caseClass"
+														},
+														{
+															"description": "Claim applies within a parameter range",
+															"const": "parameterRange"
+														},
+														{
+															"description": "Claim applies to local structural properties",
+															"const": "localStructure"
+														}
+													]
+												},
+												"tags": {
+													"description": "Tags for filtering",
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"claimId",
+												"description",
+												"kind",
+												"scope"
+											],
+											"additionalProperties": false
+										}
+									]
+								},
+								"minItems": 1
+							},
+							"description": {
+								"description": "Evaluator description",
+								"type": "string"
+							},
+							"iterations": {
+								"description": "Bootstrap resamples (default: 10000)",
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 2147483647
+							},
+							"minObservations": {
+								"description": "Fewest observations that decide an interval claim (default: 5)",
+								"type": "integer",
+								"minimum": 5,
+								"maximum": 2147483647
+							},
+							"name": {
+								"description": "Human-readable evaluator name",
+								"type": "string"
+							},
+							"options": {
+								"description": "Additional evaluator-specific options",
+								"type": "object",
+								"additionalProperties": {},
+								"propertyNames": {
+									"type": "string"
+								}
+							},
+							"secondarySignificanceLevel": {
+								"description": "Stricter level, reported",
+								"type": "number",
+								"exclusiveMinimum": 0,
+								"exclusiveMaximum": 1
+							},
+							"seed": {
+								"description": "Bootstrap seed (default: 42)",
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 2147483647
+							},
+							"significanceLevel": {
+								"description": "Primary level (default: 0.05)",
+								"type": "number",
+								"exclusiveMinimum": 0,
+								"exclusiveMaximum": 1
+							}
+						},
+						"required": [
+							"claims"
+						],
+						"additionalProperties": false,
+						"examples": [
+							{
+								"claims": [
+									{
+										"description": "Built-in .length reports greater length than spread operator on emoji strings",
+										"baseline": "spread-length",
+										"claimId": "C001",
+										"direction": "greater",
+										"metric": "length",
+										"scope": "global",
+										"sut": "builtin-length"
+									}
+								],
+								"significanceLevel": 0.05
+							}
+						]
+					},
+					"CorrectnessResult": {
+						"title": "CorrectnessResult",
+						"description": "Correctness assessment",
+						"type": "object",
+						"properties": {
+							"expectedExists": {
+								"description": "Whether expected output exists (oracle available)",
+								"type": "boolean"
+							},
+							"failureType": {
+								"description": "Failure classification if applicable",
+								"type": "string",
+								"enum": [
+									"no_output",
+									"invalid_structure",
+									"constraint_violation",
+									"exception",
+									"oracle_mismatch",
+									"timeout"
+								]
+							},
+							"matchesExpected": {
+								"description": "Whether output matches expected (null if no oracle)",
+								"type": [
+									"boolean",
+									"null"
+								]
+							},
+							"notes": {
+								"description": "Human-readable failure notes",
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							},
+							"producedOutput": {
+								"description": "Whether the SUT produced any output",
+								"type": "boolean"
+							},
+							"valid": {
+								"description": "Whether output is structurally valid",
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"expectedExists",
+							"matchesExpected",
+							"producedOutput",
+							"valid"
+						],
+						"additionalProperties": false
+					},
+					"CustomEvaluatorConfig": {
+						"title": "CustomEvaluatorConfig",
+						"description": "Configuration for a custom evaluator",
+						"type": "object",
+						"properties": {
+							"customType": {
+								"description": "Custom evaluator type name",
+								"type": "string",
+								"minLength": 1
+							},
+							"description": {
+								"description": "Evaluator description",
+								"type": "string"
+							},
+							"name": {
+								"description": "Human-readable evaluator name",
+								"type": "string"
+							},
+							"options": {
+								"description": "Additional evaluator-specific options",
+								"type": "object",
+								"additionalProperties": {},
+								"propertyNames": {
+									"type": "string"
+								}
+							}
+						},
+						"required": [
+							"customType"
+						],
+						"additionalProperties": {}
+					},
+					"EvaluationResult": {
+						"title": "EvaluationResult",
+						"description": "Complete evaluation result",
+						"type": "object",
+						"properties": {
+							"correctness": {
+								"title": "CorrectnessResult",
+								"description": "Correctness assessment",
+								"type": "object",
+								"properties": {
+									"expectedExists": {
+										"description": "Whether expected output exists (oracle available)",
+										"type": "boolean"
+									},
+									"failureType": {
+										"description": "Failure classification if applicable",
+										"type": "string",
+										"enum": [
+											"no_output",
+											"invalid_structure",
+											"constraint_violation",
+											"exception",
+											"oracle_mismatch",
+											"timeout"
+										]
+									},
+									"matchesExpected": {
+										"description": "Whether output matches expected (null if no oracle)",
+										"type": [
+											"boolean",
+											"null"
+										]
+									},
+									"notes": {
+										"description": "Human-readable failure notes",
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"producedOutput": {
+										"description": "Whether the SUT produced any output",
+										"type": "boolean"
+									},
+									"valid": {
+										"description": "Whether output is structurally valid",
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"expectedExists",
+									"matchesExpected",
+									"producedOutput",
+									"valid"
+								],
+								"additionalProperties": false
+							},
+							"error": {
+								"description": "Error message if the run failed",
+								"type": "string"
+							},
+							"metrics": {
+								"title": "ResultMetrics",
+								"description": "Numeric metrics",
+								"type": "object",
+								"properties": {
+									"extra": {
+										"description": "Additional metrics (overflow)",
+										"type": "object",
+										"additionalProperties": {
+											"type": "number"
+										},
+										"propertyNames": {
+											"type": "string"
+										}
+									},
+									"numeric": {
+										"description": "Primary numeric metrics",
+										"type": "object",
+										"additionalProperties": {
+											"type": "number"
+										},
+										"propertyNames": {
+											"type": "string"
+										}
+									}
+								},
+								"required": [
+									"numeric"
+								],
+								"additionalProperties": {
+									"anyOf": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "object",
+											"additionalProperties": {
+												"type": "number"
+											},
+											"propertyNames": {
+												"type": "string"
+											}
+										}
+									]
+								}
+							},
+							"outputs": {
+								"title": "ResultOutputs",
+								"description": "Output artefacts and summaries",
+								"type": "object",
+								"properties": {
+									"artefacts": {
+										"description": "References to generated artefacts",
+										"type": "array",
+										"items": {
+											"title": "ArtefactReference",
+											"description": "Reference to an external artefact",
+											"type": "object",
+											"properties": {
+												"hash": {
+													"type": "string"
+												},
+												"metadata": {
+													"type": "object",
+													"additionalProperties": {
+														"type": [
+															"string",
+															"number",
+															"boolean",
+															"null"
+														]
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"type": {
+													"type": "string",
+													"enum": [
+														"graph",
+														"path-set",
+														"subgraph",
+														"embedding",
+														"other"
+													]
+												},
+												"uri": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"type",
+												"uri"
+											],
+											"additionalProperties": false
+										}
+									},
+									"extra": {
+										"description": "Additional untyped outputs",
+										"type": "object",
+										"additionalProperties": {},
+										"propertyNames": {
+											"type": "string"
+										}
+									},
+									"labels": {
+										"description": "Classification labels",
+										"type": "object",
+										"additionalProperties": {
+											"type": [
+												"string",
+												"number",
+												"boolean",
+												"null"
+											]
+										},
+										"propertyNames": {
+											"type": "string"
+										}
+									},
+									"ranking": {
+										"description": "Ranking results",
+										"type": "array",
+										"items": {
+											"title": "RankedItem",
+											"description": "A ranked item for ranking tasks",
+											"type": "object",
+											"properties": {
+												"itemId": {
+													"description": "Item identifier",
+													"type": "string"
+												},
+												"metadata": {
+													"description": "Optional additional metadata",
+													"type": "object",
+													"additionalProperties": {
+														"type": [
+															"string",
+															"number",
+															"boolean",
+															"null"
+														]
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"score": {
+													"description": "Score or rank value",
+													"type": "number"
+												}
+											},
+											"required": [
+												"itemId",
+												"score"
+											],
+											"additionalProperties": false
+										}
+									},
+									"summary": {
+										"description": "Scalar summary values",
+										"type": "object",
+										"additionalProperties": {
+											"anyOf": [
+												{
+													"type": [
+														"string",
+														"number",
+														"boolean",
+														"null"
+													]
+												},
+												{
+													"type": "array",
+													"items": {
+														"type": [
+															"string",
+															"number",
+															"boolean",
+															"null"
+														]
+													}
+												}
+											]
+										},
+										"propertyNames": {
+											"type": "string"
+										}
+									}
+								},
+								"additionalProperties": false
+							},
+							"provenance": {
+								"title": "Provenance",
+								"description": "Provenance for reproducibility",
+								"type": "object",
+								"properties": {
+									"dependencyLockHash": {
+										"description": "Hash of package-lock.json for dependency pinning",
+										"type": "string"
+									},
+									"dirty": {
+										"description": "Whether working directory had uncommitted changes",
+										"type": "boolean"
+									},
+									"executionTimeMs": {
+										"description": "Wall-clock execution time in milliseconds",
+										"type": "number"
+									},
+									"finalMemoryBytes": {
+										"description": "Memory usage at completion (bytes)",
+										"type": "number"
+									},
+									"gitCommit": {
+										"description": "Git commit hash",
+										"type": "string"
+									},
+									"parentRunIds": {
+										"description": "Parent run IDs (for derived results)",
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"peakMemoryBytes": {
+										"description": "Peak memory usage during execution (bytes)",
+										"type": "number"
+									},
+									"runtime": {
+										"description": "Execution environment (platform and arch required; additional fields are language-specific)",
+										"type": "object",
+										"properties": {
+											"arch": {
+												"description": "CPU architecture",
+												"type": "string"
+											},
+											"platform": {
+												"description": "Operating system platform",
+												"type": "string"
+											}
+										},
+										"required": [
+											"arch",
+											"platform"
+										],
+										"additionalProperties": {
+											"type": "string"
+										}
+									},
+									"timestamp": {
+										"description": "Execution timestamp",
+										"type": "string"
+									}
+								},
+								"required": [
+									"runtime"
+								],
+								"additionalProperties": false
+							},
+							"run": {
+								"title": "RunContext",
+								"description": "Run identity and context",
+								"type": "object",
+								"properties": {
+									"caseClass": {
+										"description": "Case class for grouping",
+										"type": "string"
+									},
+									"caseId": {
+										"description": "Case identifier",
+										"type": "string"
+									},
+									"config": {
+										"description": "Configuration overrides for this run",
+										"type": "object",
+										"additionalProperties": {
+											"type": [
+												"string",
+												"number",
+												"boolean",
+												"null"
+											]
+										},
+										"propertyNames": {
+											"type": "string"
+										}
+									},
+									"repetition": {
+										"description": "Repetition number for statistical runs",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"runId": {
+										"description": "Deterministic run ID (hash of inputs)",
+										"type": "string"
+									},
+									"seed": {
+										"description": "Random seed if applicable",
+										"type": "number"
+									},
+									"sut": {
+										"description": "SUT identifier",
+										"type": "string"
+									},
+									"sutRole": {
+										"description": "Role of the SUT in evaluation",
+										"type": "string",
+										"oneOf": [
+											{
+												"description": "The system being evaluated; the novel algorithm or implementation",
+												"const": "primary"
+											},
+											{
+												"description": "A reference implementation for comparison",
+												"const": "baseline"
+											},
+											{
+												"description": "Ground truth provider; defines correct answers",
+												"const": "oracle"
+											}
+										]
+									},
+									"sutVersion": {
+										"description": "SUT version for reproducibility",
+										"type": "string"
+									}
+								},
+								"required": [
+									"caseId",
+									"runId",
+									"sut",
+									"sutRole"
+								],
+								"additionalProperties": false
+							}
+						},
+						"required": [
+							"correctness",
+							"metrics",
+							"outputs",
+							"provenance",
+							"run"
+						],
+						"additionalProperties": false
+					},
+					"ExploratoryEvaluationSummary": {
+						"title": "ExploratoryEvaluationSummary",
+						"description": "Summary of exploratory evaluation results",
+						"type": "object",
+						"properties": {
+							"caseClassEffects": {
+								"description": "Case-class effects",
+								"type": "array",
+								"items": {
+									"title": "CaseClassEffect",
+									"description": "Effect of a case class on SUT performance",
+									"type": "object",
+									"properties": {
+										"caseClass": {
+											"type": "string"
+										},
+										"deviationFromMean": {
+											"type": "number"
+										},
+										"metric": {
+											"type": "string"
+										},
+										"percentageDeviation": {
+											"type": "number"
+										},
+										"significant": {
+											"type": "boolean"
+										},
+										"sut": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"caseClass",
+										"deviationFromMean",
+										"metric",
+										"significant",
+										"sut"
+									],
+									"additionalProperties": false
+								}
+							},
+							"metricCorrelations": {
+								"description": "Metric correlations",
+								"type": "array",
+								"items": {
+									"title": "MetricCorrelation",
+									"description": "Correlation between two metrics",
+									"type": "object",
+									"properties": {
+										"interpretation": {
+											"type": "string"
+										},
+										"metricA": {
+											"type": "string"
+										},
+										"metricB": {
+											"type": "string"
+										},
+										"pearsonR": {
+											"type": "number"
+										},
+										"spearmanRho": {
+											"type": "number"
+										}
+									},
+									"required": [
+										"interpretation",
+										"metricA",
+										"metricB",
+										"pearsonR"
+									],
+									"additionalProperties": false
+								}
+							},
+							"pairwiseComparisons": {
+								"description": "Pairwise comparisons between SUTs",
+								"type": "array",
+								"items": {
+									"title": "PairwiseComparison",
+									"description": "Pairwise comparison between two SUTs",
+									"type": "object",
+									"properties": {
+										"adjustedPValue": {
+											"type": "number"
+										},
+										"delta": {
+											"type": "number"
+										},
+										"effectSize": {
+											"type": "number"
+										},
+										"metric": {
+											"type": "string"
+										},
+										"pValue": {
+											"type": "number"
+										},
+										"ratio": {
+											"type": "number"
+										},
+										"significant": {
+											"type": "boolean"
+										},
+										"sutA": {
+											"type": "string"
+										},
+										"sutB": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"delta",
+										"metric",
+										"ratio",
+										"significant",
+										"sutA",
+										"sutB"
+									],
+									"additionalProperties": false
+								}
+							},
+							"rankings": {
+								"description": "SUT rankings per metric",
+								"type": "object",
+								"additionalProperties": {
+									"type": "array",
+									"items": {
+										"title": "SutMetricRanking",
+										"description": "Ranking of a SUT for a specific metric",
+										"type": "object",
+										"properties": {
+											"mean": {
+												"type": "number"
+											},
+											"median": {
+												"type": "number"
+											},
+											"n": {
+												"type": "integer",
+												"minimum": -9007199254740991,
+												"maximum": 2147483647
+											},
+											"rank": {
+												"type": "integer",
+												"minimum": -9007199254740991,
+												"maximum": 2147483647
+											},
+											"std": {
+												"type": "number"
+											},
+											"sut": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"mean",
+											"median",
+											"n",
+											"rank",
+											"sut"
+										],
+										"additionalProperties": false
+									}
+								},
+								"propertyNames": {
+									"type": "string"
+								}
+							},
+							"summary": {
+								"type": "object",
+								"properties": {
+									"bestSutPerMetric": {
+										"type": "object",
+										"additionalProperties": {
+											"type": "string"
+										},
+										"propertyNames": {
+											"type": "string"
+										}
+									},
+									"caseClassesAnalyzed": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"metricsAnalyzed": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"pairwiseComparisonsCount": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"significantDifferences": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"sutsAnalyzed": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									}
+								},
+								"required": [
+									"bestSutPerMetric",
+									"metricsAnalyzed",
+									"pairwiseComparisonsCount",
+									"significantDifferences",
+									"sutsAnalyzed"
+								],
+								"additionalProperties": false
+							},
+							"timestamp": {
+								"description": "Generation timestamp",
+								"type": "string"
+							},
+							"version": {
+								"description": "Schema version",
+								"type": "string"
+							}
+						},
+						"required": [
+							"pairwiseComparisons",
+							"rankings",
+							"summary",
+							"timestamp",
+							"version"
+						],
+						"additionalProperties": false
+					},
+					"ExploratoryEvaluatorConfig": {
+						"title": "ExploratoryEvaluatorConfig",
+						"description": "Configuration for the exploratory evaluator",
+						"type": "object",
+						"properties": {
+							"analyzeCaseClassEffects": {
+								"description": "Whether to analyze case-class effects",
+								"type": "boolean"
+							},
+							"computeCorrelations": {
+								"description": "Whether to compute metric correlations",
+								"type": "boolean"
+							},
+							"description": {
+								"description": "Evaluator description",
+								"type": "string"
+							},
+							"metricDirections": {
+								"description": "Metric directions for ranking interpretation",
+								"type": "object",
+								"additionalProperties": {
+									"description": "Metric direction for ranking",
+									"type": "string",
+									"oneOf": [
+										{
+											"description": "Higher values indicate better performance",
+											"const": "higher-better"
+										},
+										{
+											"description": "Lower values indicate better performance",
+											"const": "lower-better"
+										}
+									]
+								},
+								"propertyNames": {
+									"type": "string"
+								}
+							},
+							"metrics": {
+								"description": "Metrics to analyze (all if not specified)",
+								"type": "array",
+								"items": {
+									"type": "string",
+									"minLength": 1
+								}
+							},
+							"name": {
+								"description": "Human-readable evaluator name",
+								"type": "string"
+							},
+							"options": {
+								"description": "Additional evaluator-specific options",
+								"type": "object",
+								"additionalProperties": {},
+								"propertyNames": {
+									"type": "string"
+								}
+							},
+							"significanceLevel": {
+								"description": "Significance level for statistical tests (default: 0.05)",
+								"type": "number",
+								"minimum": 0,
+								"maximum": 1
+							},
+							"suts": {
+								"description": "SUTs to include (all if not specified)",
+								"type": "array",
+								"items": {
+									"type": "string",
+									"minLength": 1
+								}
+							}
+						},
+						"additionalProperties": false,
+						"examples": [
+							{
+								"analyzeCaseClassEffects": true,
+								"computeCorrelations": false,
+								"metricDirections": {
+									"length": "higher-better"
+								},
+								"metrics": [
+									"length"
+								]
+							}
+						]
+					},
+					"MetricsEvaluationSummary": {
+						"title": "MetricsEvaluationSummary",
+						"description": "Summary of metrics evaluation",
+						"type": "object",
+						"properties": {
+							"results": {
+								"description": "Individual criterion results",
+								"type": "array",
+								"items": {
+									"title": "MetricsCriterionResult",
+									"description": "Result of evaluating a single metrics criterion",
+									"type": "object",
+									"properties": {
+										"criterion": {
+											"title": "MetricsCriterionOutput",
+											"description": "A metrics evaluation criterion",
+											"type": "object",
+											"properties": {
+												"baseline": {
+													"type": "object",
+													"properties": {
+														"operator": {
+															"description": "Comparison operator",
+															"type": "string",
+															"oneOf": [
+																{
+																	"description": "Greater than",
+																	"const": "gt"
+																},
+																{
+																	"description": "Greater than or equal to",
+																	"const": "gte"
+																},
+																{
+																	"description": "Less than",
+																	"const": "lt"
+																},
+																{
+																	"description": "Less than or equal to",
+																	"const": "lte"
+																},
+																{
+																	"description": "Equal to",
+																	"const": "eq"
+																}
+															]
+														},
+														"sut": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"operator",
+														"sut"
+													],
+													"additionalProperties": false
+												},
+												"criterionId": {
+													"description": "Unique identifier",
+													"type": "string"
+												},
+												"description": {
+													"description": "Human-readable description",
+													"type": "string"
+												},
+												"metric": {
+													"description": "Metric to evaluate",
+													"type": "string"
+												},
+												"scopeConstraints": {
+													"type": "object",
+													"properties": {
+														"caseClass": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "array",
+																	"items": {
+																		"type": "string"
+																	}
+																}
+															]
+														}
+													},
+													"additionalProperties": false
+												},
+												"sut": {
+													"description": "SUT to evaluate (or \"*\" for all SUTs)",
+													"type": "string"
+												},
+												"tags": {
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												},
+												"targetRange": {
+													"type": "object",
+													"properties": {
+														"max": {
+															"type": "number"
+														},
+														"maxInclusive": {
+															"type": "boolean"
+														},
+														"min": {
+															"type": "number"
+														},
+														"minInclusive": {
+															"type": "boolean"
+														}
+													},
+													"additionalProperties": false
+												},
+												"threshold": {
+													"type": "object",
+													"properties": {
+														"operator": {
+															"description": "Comparison operator",
+															"type": "string",
+															"oneOf": [
+																{
+																	"description": "Greater than",
+																	"const": "gt"
+																},
+																{
+																	"description": "Greater than or equal to",
+																	"const": "gte"
+																},
+																{
+																	"description": "Less than",
+																	"const": "lt"
+																},
+																{
+																	"description": "Less than or equal to",
+																	"const": "lte"
+																},
+																{
+																	"description": "Equal to",
+																	"const": "eq"
+																}
+															]
+														},
+														"value": {
+															"type": "number"
+														}
+													},
+													"required": [
+														"operator",
+														"value"
+													],
+													"additionalProperties": false
+												},
+												"type": {
+													"description": "Type of metrics criterion",
+													"type": "string",
+													"oneOf": [
+														{
+															"description": "Compare a metric against a fixed threshold value",
+															"const": "threshold"
+														},
+														{
+															"description": "Compare a metric against a baseline SUT",
+															"const": "baseline"
+														},
+														{
+															"description": "Check that a metric falls within a target range",
+															"const": "target-range"
+														}
+													]
+												}
+											},
+											"required": [
+												"criterionId",
+												"description",
+												"metric",
+												"sut",
+												"type"
+											],
+											"additionalProperties": false
+										},
+										"expected": {
+											"type": "object",
+											"properties": {
+												"baselineValue": {
+													"type": "number"
+												},
+												"targetRange": {
+													"type": "object",
+													"properties": {
+														"max": {
+															"type": "number"
+														},
+														"min": {
+															"type": "number"
+														}
+													},
+													"additionalProperties": false
+												},
+												"threshold": {
+													"type": "number"
+												},
+												"type": {
+													"description": "Type of metrics criterion",
+													"type": "string",
+													"oneOf": [
+														{
+															"description": "Compare a metric against a fixed threshold value",
+															"const": "threshold"
+														},
+														{
+															"description": "Compare a metric against a baseline SUT",
+															"const": "baseline"
+														},
+														{
+															"description": "Check that a metric falls within a target range",
+															"const": "target-range"
+														}
+													]
+												}
+											},
+											"required": [
+												"type"
+											],
+											"additionalProperties": false
+										},
+										"inconclusiveReason": {
+											"type": "string"
+										},
+										"observed": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"sut": {
+														"type": "string"
+													},
+													"value": {
+														"type": "number"
+													}
+												},
+												"required": [
+													"sut",
+													"value"
+												],
+												"additionalProperties": false
+											}
+										},
+										"status": {
+											"type": "string",
+											"enum": [
+												"pass",
+												"fail",
+												"inconclusive"
+											]
+										}
+									},
+									"required": [
+										"criterion",
+										"expected",
+										"observed",
+										"status"
+									],
+									"additionalProperties": false
+								}
+							},
+							"summary": {
+								"type": "object",
+								"properties": {
+									"failed": {
+										"description": "Criteria failed",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"inconclusive": {
+										"description": "Criteria inconclusive",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"passed": {
+										"description": "Criteria passed",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									},
+									"passRate": {
+										"description": "Overall pass rate",
+										"type": "number"
+									},
+									"passRateBySut": {
+										"description": "Pass rate by SUT",
+										"type": "object",
+										"additionalProperties": {
+											"type": "number"
+										},
+										"propertyNames": {
+											"type": "string"
+										}
+									},
+									"total": {
+										"description": "Total criteria evaluated",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 2147483647
+									}
+								},
+								"required": [
+									"failed",
+									"inconclusive",
+									"passed",
+									"passRate",
+									"passRateBySut",
+									"total"
+								],
+								"additionalProperties": false
+							},
+							"timestamp": {
+								"description": "Generation timestamp",
+								"type": "string"
+							},
+							"version": {
+								"description": "Schema version",
+								"type": "string"
+							}
+						},
+						"required": [
+							"results",
+							"summary",
+							"timestamp",
+							"version"
+						],
+						"additionalProperties": false
+					},
+					"MetricsEvaluatorConfig": {
+						"title": "MetricsEvaluatorConfig",
+						"description": "Configuration for the metrics evaluator",
+						"type": "object",
+						"properties": {
+							"criteria": {
+								"description": "Criteria to evaluate",
+								"type": "array",
+								"items": {
+									"title": "MetricsCriterion",
+									"description": "A metrics evaluation criterion",
+									"type": "object",
+									"allOf": [
+										{
+											"if": {
+												"properties": {
+													"type": {
+														"const": "threshold"
+													}
+												},
+												"required": [
+													"type"
+												]
+											},
+											"then": {
+												"required": [
+													"threshold"
+												]
+											}
+										},
+										{
+											"if": {
+												"properties": {
+													"type": {
+														"const": "baseline"
+													}
+												},
+												"required": [
+													"type"
+												]
+											},
+											"then": {
+												"required": [
+													"baseline"
+												]
+											}
+										},
+										{
+											"if": {
+												"properties": {
+													"type": {
+														"const": "target-range"
+													}
+												},
+												"required": [
+													"type"
+												]
+											},
+											"then": {
+												"required": [
+													"targetRange"
+												]
+											}
+										}
+									],
+									"properties": {
+										"baseline": {
+											"description": "Baseline comparison (required when type is baseline)",
+											"type": "object",
+											"properties": {
+												"operator": {
+													"description": "Comparison operator",
+													"type": "string",
+													"oneOf": [
+														{
+															"description": "Greater than",
+															"const": "gt"
+														},
+														{
+															"description": "Greater than or equal to",
+															"const": "gte"
+														},
+														{
+															"description": "Less than",
+															"const": "lt"
+														},
+														{
+															"description": "Less than or equal to",
+															"const": "lte"
+														},
+														{
+															"description": "Equal to",
+															"const": "eq"
+														}
+													]
+												},
+												"sut": {
+													"description": "Baseline SUT identifier",
+													"type": "string",
+													"minLength": 1
+												}
+											},
+											"required": [
+												"operator",
+												"sut"
+											],
+											"additionalProperties": false
+										},
+										"criterionId": {
+											"description": "Unique criterion identifier",
+											"type": "string",
+											"minLength": 1
+										},
+										"description": {
+											"description": "Human-readable description",
+											"type": "string",
+											"minLength": 1
+										},
+										"metric": {
+											"description": "Metric to evaluate",
+											"type": "string",
+											"minLength": 1
+										},
+										"scopeConstraints": {
+											"description": "Optional scope constraints",
+											"type": "object",
+											"properties": {
+												"caseClass": {
+													"description": "Case class filter",
+													"anyOf": [
+														{
+															"type": "string"
+														},
+														{
+															"type": "array",
+															"items": {
+																"type": "string"
+															}
+														}
+													]
+												}
+											},
+											"additionalProperties": false
+										},
+										"sut": {
+											"description": "SUT to evaluate (or \"*\" for all SUTs)",
+											"type": "string",
+											"minLength": 1
+										},
+										"tags": {
+											"description": "Tags for filtering",
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"targetRange": {
+											"description": "Target range (required when type is target-range)",
+											"type": "object",
+											"properties": {
+												"max": {
+													"description": "Maximum value",
+													"type": "number"
+												},
+												"maxInclusive": {
+													"description": "Whether max is inclusive",
+													"type": "boolean"
+												},
+												"min": {
+													"description": "Minimum value",
+													"type": "number"
+												},
+												"minInclusive": {
+													"description": "Whether min is inclusive",
+													"type": "boolean"
+												}
+											},
+											"additionalProperties": false
+										},
+										"threshold": {
+											"description": "Threshold operator and value (required when type is threshold)",
+											"type": "object",
+											"properties": {
+												"operator": {
+													"description": "Comparison operator",
+													"type": "string",
+													"oneOf": [
+														{
+															"description": "Greater than",
+															"const": "gt"
+														},
+														{
+															"description": "Greater than or equal to",
+															"const": "gte"
+														},
+														{
+															"description": "Less than",
+															"const": "lt"
+														},
+														{
+															"description": "Less than or equal to",
+															"const": "lte"
+														},
+														{
+															"description": "Equal to",
+															"const": "eq"
+														}
+													]
+												},
+												"value": {
+													"description": "Threshold value",
+													"type": "number"
+												}
+											},
+											"required": [
+												"operator",
+												"value"
+											],
+											"additionalProperties": false
+										},
+										"type": {
+											"description": "Type of metrics criterion",
+											"type": "string",
+											"oneOf": [
+												{
+													"description": "Compare a metric against a fixed threshold value",
+													"const": "threshold"
+												},
+												{
+													"description": "Compare a metric against a baseline SUT",
+													"const": "baseline"
+												},
+												{
+													"description": "Check that a metric falls within a target range",
+													"const": "target-range"
+												}
+											]
+										}
+									},
+									"required": [
+										"criterionId",
+										"description",
+										"metric",
+										"sut",
+										"type"
+									],
+									"additionalProperties": false
+								},
+								"minItems": 1
+							},
+							"description": {
+								"description": "Evaluator description",
+								"type": "string"
+							},
+							"name": {
+								"description": "Human-readable evaluator name",
+								"type": "string"
+							},
+							"options": {
+								"description": "Additional evaluator-specific options",
+								"type": "object",
+								"additionalProperties": {},
+								"propertyNames": {
+									"type": "string"
+								}
+							}
+						},
+						"required": [
+							"criteria"
+						],
+						"additionalProperties": false,
+						"examples": [
+							{
+								"description": "Evaluate length metric against threshold, baseline, and target-range criteria",
+								"criteria": [
+									{
+										"description": "Measured length should be greater than zero",
+										"type": "threshold",
+										"criterionId": "length-threshold",
+										"metric": "length",
+										"sut": "*",
+										"threshold": {
+											"operator": "gt",
+											"value": 0
+										}
+									},
+									{
+										"description": "Built-in .length should be at least as large as spread operator",
+										"type": "baseline",
+										"baseline": {
+											"operator": "gte",
+											"sut": "spread-length"
+										},
+										"criterionId": "length-baseline",
+										"metric": "length",
+										"sut": "builtin-length"
+									},
+									{
+										"description": "Length should be in reasonable range [1, 100]",
+										"type": "target-range",
+										"criterionId": "length-target-range",
+										"metric": "length",
+										"sut": "*",
+										"targetRange": {
+											"max": 100,
+											"maxInclusive": true,
+											"min": 1,
+											"minInclusive": true
+										}
+									}
+								],
+								"name": "Metrics-Only Evaluation"
+							}
+						]
+					},
+					"Provenance": {
+						"title": "Provenance",
+						"description": "Provenance information for reproducibility",
+						"type": "object",
+						"properties": {
+							"dependencyLockHash": {
+								"description": "Hash of package-lock.json for dependency pinning",
+								"type": "string"
+							},
+							"dirty": {
+								"description": "Whether working directory had uncommitted changes",
+								"type": "boolean"
+							},
+							"executionTimeMs": {
+								"description": "Wall-clock execution time in milliseconds",
+								"type": "number"
+							},
+							"finalMemoryBytes": {
+								"description": "Memory usage at completion (bytes)",
+								"type": "number"
+							},
+							"gitCommit": {
+								"description": "Git commit hash",
+								"type": "string"
+							},
+							"parentRunIds": {
+								"description": "Parent run IDs (for derived results)",
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							},
+							"peakMemoryBytes": {
+								"description": "Peak memory usage during execution (bytes)",
+								"type": "number"
+							},
+							"runtime": {
+								"description": "Execution environment (platform and arch required; additional fields are language-specific)",
+								"type": "object",
+								"properties": {
+									"arch": {
+										"description": "CPU architecture",
+										"type": "string"
+									},
+									"platform": {
+										"description": "Operating system platform",
+										"type": "string"
+									}
+								},
+								"required": [
+									"arch",
+									"platform"
+								],
+								"additionalProperties": {
+									"type": "string"
+								}
+							},
+							"timestamp": {
+								"description": "Execution timestamp",
+								"type": "string"
+							}
+						},
+						"required": [
+							"runtime"
+						],
+						"additionalProperties": false
+					},
+					"ResultBatch": {
+						"title": "ResultBatch",
+						"description": "Batch of evaluation results",
+						"type": "object",
+						"properties": {
+							"metadata": {
+								"description": "Optional batch-level metadata",
+								"type": "object",
+								"additionalProperties": {
+									"type": [
+										"string",
+										"number",
+										"boolean",
+										"null"
+									]
+								},
+								"propertyNames": {
+									"type": "string"
+								}
+							},
+							"results": {
+								"description": "All results in this batch",
+								"type": "array",
+								"items": {
+									"title": "EvaluationResult",
+									"description": "Complete evaluation result",
+									"type": "object",
+									"properties": {
+										"correctness": {
+											"title": "CorrectnessResult",
+											"description": "Correctness assessment",
+											"type": "object",
+											"properties": {
+												"expectedExists": {
+													"description": "Whether expected output exists (oracle available)",
+													"type": "boolean"
+												},
+												"failureType": {
+													"description": "Failure classification if applicable",
+													"type": "string",
+													"enum": [
+														"no_output",
+														"invalid_structure",
+														"constraint_violation",
+														"exception",
+														"oracle_mismatch",
+														"timeout"
+													]
+												},
+												"matchesExpected": {
+													"description": "Whether output matches expected (null if no oracle)",
+													"type": [
+														"boolean",
+														"null"
+													]
+												},
+												"notes": {
+													"description": "Human-readable failure notes",
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												},
+												"producedOutput": {
+													"description": "Whether the SUT produced any output",
+													"type": "boolean"
+												},
+												"valid": {
+													"description": "Whether output is structurally valid",
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"expectedExists",
+												"matchesExpected",
+												"producedOutput",
+												"valid"
+											],
+											"additionalProperties": false
+										},
+										"error": {
+											"description": "Error message if the run failed",
+											"type": "string"
+										},
+										"metrics": {
+											"title": "ResultMetrics",
+											"description": "Numeric metrics",
+											"type": "object",
+											"properties": {
+												"extra": {
+													"description": "Additional metrics (overflow)",
+													"type": "object",
+													"additionalProperties": {
+														"type": "number"
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"numeric": {
+													"description": "Primary numeric metrics",
+													"type": "object",
+													"additionalProperties": {
+														"type": "number"
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"numeric"
+											],
+											"additionalProperties": {
+												"anyOf": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "object",
+														"additionalProperties": {
+															"type": "number"
+														},
+														"propertyNames": {
+															"type": "string"
+														}
+													}
+												]
+											}
+										},
+										"outputs": {
+											"title": "ResultOutputs",
+											"description": "Output artefacts and summaries",
+											"type": "object",
+											"properties": {
+												"artefacts": {
+													"description": "References to generated artefacts",
+													"type": "array",
+													"items": {
+														"title": "ArtefactReference",
+														"description": "Reference to an external artefact",
+														"type": "object",
+														"properties": {
+															"hash": {
+																"type": "string"
+															},
+															"metadata": {
+																"type": "object",
+																"additionalProperties": {
+																	"type": [
+																		"string",
+																		"number",
+																		"boolean",
+																		"null"
+																	]
+																},
+																"propertyNames": {
+																	"type": "string"
+																}
+															},
+															"type": {
+																"type": "string",
+																"enum": [
+																	"graph",
+																	"path-set",
+																	"subgraph",
+																	"embedding",
+																	"other"
+																]
+															},
+															"uri": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"type",
+															"uri"
+														],
+														"additionalProperties": false
+													}
+												},
+												"extra": {
+													"description": "Additional untyped outputs",
+													"type": "object",
+													"additionalProperties": {},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"labels": {
+													"description": "Classification labels",
+													"type": "object",
+													"additionalProperties": {
+														"type": [
+															"string",
+															"number",
+															"boolean",
+															"null"
+														]
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"ranking": {
+													"description": "Ranking results",
+													"type": "array",
+													"items": {
+														"title": "RankedItem",
+														"description": "A ranked item for ranking tasks",
+														"type": "object",
+														"properties": {
+															"itemId": {
+																"description": "Item identifier",
+																"type": "string"
+															},
+															"metadata": {
+																"description": "Optional additional metadata",
+																"type": "object",
+																"additionalProperties": {
+																	"type": [
+																		"string",
+																		"number",
+																		"boolean",
+																		"null"
+																	]
+																},
+																"propertyNames": {
+																	"type": "string"
+																}
+															},
+															"score": {
+																"description": "Score or rank value",
+																"type": "number"
+															}
+														},
+														"required": [
+															"itemId",
+															"score"
+														],
+														"additionalProperties": false
+													}
+												},
+												"summary": {
+													"description": "Scalar summary values",
+													"type": "object",
+													"additionalProperties": {
+														"anyOf": [
+															{
+																"type": [
+																	"string",
+																	"number",
+																	"boolean",
+																	"null"
+																]
+															},
+															{
+																"type": "array",
+																"items": {
+																	"type": [
+																		"string",
+																		"number",
+																		"boolean",
+																		"null"
+																	]
+																}
+															}
+														]
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												}
+											},
+											"additionalProperties": false
+										},
+										"provenance": {
+											"title": "Provenance",
+											"description": "Provenance for reproducibility",
+											"type": "object",
+											"properties": {
+												"dependencyLockHash": {
+													"description": "Hash of package-lock.json for dependency pinning",
+													"type": "string"
+												},
+												"dirty": {
+													"description": "Whether working directory had uncommitted changes",
+													"type": "boolean"
+												},
+												"executionTimeMs": {
+													"description": "Wall-clock execution time in milliseconds",
+													"type": "number"
+												},
+												"finalMemoryBytes": {
+													"description": "Memory usage at completion (bytes)",
+													"type": "number"
+												},
+												"gitCommit": {
+													"description": "Git commit hash",
+													"type": "string"
+												},
+												"parentRunIds": {
+													"description": "Parent run IDs (for derived results)",
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												},
+												"peakMemoryBytes": {
+													"description": "Peak memory usage during execution (bytes)",
+													"type": "number"
+												},
+												"runtime": {
+													"description": "Execution environment (platform and arch required; additional fields are language-specific)",
+													"type": "object",
+													"properties": {
+														"arch": {
+															"description": "CPU architecture",
+															"type": "string"
+														},
+														"platform": {
+															"description": "Operating system platform",
+															"type": "string"
+														}
+													},
+													"required": [
+														"arch",
+														"platform"
+													],
+													"additionalProperties": {
+														"type": "string"
+													}
+												},
+												"timestamp": {
+													"description": "Execution timestamp",
+													"type": "string"
+												}
+											},
+											"required": [
+												"runtime"
+											],
+											"additionalProperties": false
+										},
+										"run": {
+											"title": "RunContext",
+											"description": "Run identity and context",
+											"type": "object",
+											"properties": {
+												"caseClass": {
+													"description": "Case class for grouping",
+													"type": "string"
+												},
+												"caseId": {
+													"description": "Case identifier",
+													"type": "string"
+												},
+												"config": {
+													"description": "Configuration overrides for this run",
+													"type": "object",
+													"additionalProperties": {
+														"type": [
+															"string",
+															"number",
+															"boolean",
+															"null"
+														]
+													},
+													"propertyNames": {
+														"type": "string"
+													}
+												},
+												"repetition": {
+													"description": "Repetition number for statistical runs",
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 2147483647
+												},
+												"runId": {
+													"description": "Deterministic run ID (hash of inputs)",
+													"type": "string"
+												},
+												"seed": {
+													"description": "Random seed if applicable",
+													"type": "number"
+												},
+												"sut": {
+													"description": "SUT identifier",
+													"type": "string"
+												},
+												"sutRole": {
+													"description": "Role of the SUT in evaluation",
+													"type": "string",
+													"oneOf": [
+														{
+															"description": "The system being evaluated; the novel algorithm or implementation",
+															"const": "primary"
+														},
+														{
+															"description": "A reference implementation for comparison",
+															"const": "baseline"
+														},
+														{
+															"description": "Ground truth provider; defines correct answers",
+															"const": "oracle"
+														}
+													]
+												},
+												"sutVersion": {
+													"description": "SUT version for reproducibility",
+													"type": "string"
+												}
+											},
+											"required": [
+												"caseId",
+												"runId",
+												"sut",
+												"sutRole"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"correctness",
+										"metrics",
+										"outputs",
+										"provenance",
+										"run"
+									],
+									"additionalProperties": false
+								}
+							},
+							"timestamp": {
+								"description": "Generation timestamp",
+								"type": "string"
+							},
+							"version": {
+								"description": "Schema version",
+								"type": "string"
+							}
+						},
+						"required": [
+							"results",
+							"timestamp",
+							"version"
+						],
+						"additionalProperties": false
+					},
+					"RobustnessAnalysisOutput": {
+						"title": "RobustnessAnalysisOutput",
+						"description": "Complete robustness analysis output",
+						"type": "object",
+						"properties": {
+							"config": {
+								"type": "object",
+								"properties": {
+									"intensityLevels": {
+										"description": "Intensity levels tested",
+										"type": "array",
+										"items": {
+											"type": "number"
+										}
+									},
+									"metrics": {
+										"description": "Metrics analyzed",
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"perturbations": {
+										"description": "Perturbations applied",
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"runsPerLevel": {
+										"description": "Runs per perturbation level",
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 10000
+									}
+								},
+								"required": [
+									"metrics",
+									"perturbations",
+									"runsPerLevel"
+								],
+								"additionalProperties": false
+							},
+							"results": {
+								"description": "Individual analysis results",
+								"type": "array",
+								"items": {
+									"title": "RobustnessAnalysisResult",
+									"description": "Result of robustness analysis for a single SUT",
+									"type": "object",
+									"properties": {
+										"baselineValue": {
+											"type": "number"
+										},
+										"caseClass": {
+											"type": "string"
+										},
+										"metric": {
+											"type": "string"
+										},
+										"perturbation": {
+											"type": "string"
+										},
+										"robustness": {
+											"title": "RobustnessMetrics",
+											"description": "Robustness analysis metrics",
+											"type": "object",
+											"properties": {
+												"breakpoint": {
+													"type": "number"
+												},
+												"coefficientOfVariation": {
+													"type": "number"
+												},
+												"degradationCurve": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"metricValue": {
+																"type": "number"
+															},
+															"perturbationLevel": {
+																"type": "number"
+															},
+															"stdDev": {
+																"type": "number"
+															}
+														},
+														"required": [
+															"metricValue",
+															"perturbationLevel"
+														],
+														"additionalProperties": false
+													}
+												},
+												"rankingStability": {
+													"type": "number"
+												},
+												"stdUnderPerturbation": {
+													"type": "number"
+												},
+												"varianceUnderPerturbation": {
+													"type": "number"
+												}
+											},
+											"required": [
+												"coefficientOfVariation",
+												"stdUnderPerturbation",
+												"varianceUnderPerturbation"
+											],
+											"additionalProperties": false
+										},
+										"runCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 2147483647
+										},
+										"sut": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"baselineValue",
+										"metric",
+										"perturbation",
+										"robustness",
+										"runCount",
+										"sut"
+									],
+									"additionalProperties": false
+								}
+							},
+							"timestamp": {
+								"description": "Generation timestamp",
+								"type": "string"
+							},
+							"version": {
+								"description": "Schema version",
+								"type": "string"
+							}
+						},
+						"required": [
+							"config",
+							"results",
+							"timestamp",
+							"version"
+						],
+						"additionalProperties": false
+					},
+					"RobustnessEvaluatorConfig": {
+						"title": "RobustnessEvaluatorConfig",
+						"description": "Configuration for the robustness evaluator",
+						"type": "object",
+						"properties": {
+							"description": {
+								"description": "Evaluator description",
+								"type": "string"
+							},
+							"intensityLevels": {
+								"description": "Intensity levels tested",
+								"type": "array",
+								"items": {
+									"type": "number"
+								}
+							},
+							"metrics": {
+								"description": "Metrics to analyze",
+								"type": "array",
+								"items": {
+									"type": "string",
+									"minLength": 1
+								},
+								"minItems": 1
+							},
+							"name": {
+								"description": "Human-readable evaluator name",
+								"type": "string"
+							},
+							"options": {
+								"description": "Additional evaluator-specific options",
+								"type": "object",
+								"additionalProperties": {},
+								"propertyNames": {
+									"type": "string"
+								}
+							},
+							"perturbations": {
+								"description": "Perturbations applied",
+								"type": "array",
+								"items": {
+									"type": "string",
+									"minLength": 1
+								},
+								"minItems": 1
+							},
+							"runsPerLevel": {
+								"description": "Number of runs per perturbation level",
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 10000
+							}
+						},
+						"required": [
+							"metrics",
+							"perturbations"
+						],
+						"additionalProperties": false,
+						"examples": [
+							{
+								"description": "Analyze algorithm robustness under perturbations",
+								"intensityLevels": [
+									0.1,
+									0.2,
+									0.3,
+									0.4,
+									0.5
+								],
+								"metrics": [
+									"executionTime",
+									"accuracy",
+									"f1Score"
+								],
+								"name": "Robustness Analysis",
+								"perturbations": [
+									"edge-removal",
+									"noise",
+									"seed-shift"
+								],
+								"runsPerLevel": 10
+							}
+						]
+					},
+					"RunContext": {
+						"title": "RunContext",
+						"description": "Run identity and context",
+						"type": "object",
+						"properties": {
+							"caseClass": {
+								"description": "Case class for grouping",
+								"type": "string"
+							},
+							"caseId": {
+								"description": "Case identifier",
+								"type": "string"
+							},
+							"config": {
+								"description": "Configuration overrides for this run",
+								"type": "object",
+								"additionalProperties": {
+									"type": [
+										"string",
+										"number",
+										"boolean",
+										"null"
+									]
+								},
+								"propertyNames": {
+									"type": "string"
+								}
+							},
+							"repetition": {
+								"description": "Repetition number for statistical runs",
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 2147483647
+							},
+							"runId": {
+								"description": "Deterministic run ID (hash of inputs)",
+								"type": "string"
+							},
+							"seed": {
+								"description": "Random seed if applicable",
+								"type": "number"
+							},
+							"sut": {
+								"description": "SUT identifier",
+								"type": "string"
+							},
+							"sutRole": {
+								"description": "Role of the SUT in evaluation",
+								"type": "string",
+								"oneOf": [
+									{
+										"description": "The system being evaluated; the novel algorithm or implementation",
+										"const": "primary"
+									},
+									{
+										"description": "A reference implementation for comparison",
+										"const": "baseline"
+									},
+									{
+										"description": "Ground truth provider; defines correct answers",
+										"const": "oracle"
+									}
+								]
+							},
+							"sutVersion": {
+								"description": "SUT version for reproducibility",
+								"type": "string"
+							}
+						},
+						"required": [
+							"caseId",
+							"runId",
+							"sut",
+							"sutRole"
+						],
+						"additionalProperties": false
+					},
+					"SummaryStats": {
+						"title": "SummaryStats",
+						"description": "Summary statistics for a numeric metric",
+						"type": "object",
+						"properties": {
+							"confidence95": {
+								"description": "95% confidence interval [lower, upper]",
+								"type": "array",
+								"items": false,
+								"minItems": 2,
+								"maxItems": 2,
+								"prefixItems": [
+									{
+										"type": "number"
+									},
+									{
+										"type": "number"
+									}
+								]
+							},
+							"max": {
+								"description": "Maximum value",
+								"type": "number"
+							},
+							"mean": {
+								"description": "Arithmetic mean",
+								"type": "number"
+							},
+							"median": {
+								"description": "Median (50th percentile)",
+								"type": "number"
+							},
+							"min": {
+								"description": "Minimum value",
+								"type": "number"
+							},
+							"n": {
+								"description": "Number of observations",
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 2147483647
+							},
+							"p25": {
+								"description": "25th percentile",
+								"type": "number"
+							},
+							"p75": {
+								"description": "75th percentile",
+								"type": "number"
+							},
+							"std": {
+								"description": "Standard deviation (sample)",
+								"type": "number"
+							},
+							"sum": {
+								"description": "Sum of all values",
+								"type": "number"
+							}
+						},
+						"required": [
+							"max",
+							"mean",
+							"median",
+							"min",
+							"n"
+						],
+						"additionalProperties": false
+					}
+				}
+			}
+		}
+	]
+}

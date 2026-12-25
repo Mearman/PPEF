@@ -9,7 +9,7 @@ use crate::statistical::ecmascript;
 use crate::types::EvaluationCase;
 
 /// Broad kind of a perturbation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum PerturbationKind {
     Structural,
@@ -195,7 +195,7 @@ impl Perturbation {
 }
 
 /// Spread of a metric under perturbation. All three are NaN (`null` in JSON) without perturbed values.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RobustnessMetrics {
     pub variance_under_perturbation: f64,
@@ -204,7 +204,7 @@ pub struct RobustnessMetrics {
 }
 
 /// Robustness of one SUT's metric under one perturbation.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RobustnessAnalysisResult {
     pub sut: String,
@@ -218,7 +218,7 @@ pub struct RobustnessAnalysisResult {
 }
 
 /// What was analysed.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RobustnessAnalysisSettings {
     pub perturbations: Vec<String>,
@@ -229,7 +229,7 @@ pub struct RobustnessAnalysisSettings {
 }
 
 /// Complete robustness analysis.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 pub struct RobustnessAnalysisOutput {
     pub version: String,
     pub timestamp: String,

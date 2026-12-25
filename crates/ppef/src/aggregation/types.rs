@@ -30,7 +30,7 @@ fn numbers<'de, D: Deserializer<'de>>(deserializer: D) -> Result<IndexMap<String
 }
 
 /// Summary statistics of a numeric metric.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct SummaryStats {
     /// Number of observations.
     pub n: usize,
@@ -84,7 +84,7 @@ pub struct SummaryStats {
 }
 
 /// Comparison of a primary SUT with a baseline.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ComparisonMetrics {
     /// Primary minus baseline, by metric.
@@ -127,7 +127,7 @@ pub struct ComparisonMetrics {
 }
 
 /// Size of an aggregate.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct GroupSummary {
     /// Number of runs.
@@ -140,7 +140,7 @@ pub struct GroupSummary {
 }
 
 /// Correctness rates of an aggregate.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CorrectnessSummary {
     /// Fraction of runs with valid output.
@@ -156,7 +156,7 @@ pub struct CorrectnessSummary {
 }
 
 /// Coverage of an aggregate.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CoverageMetrics {
     /// Fraction of cases covered.
@@ -169,7 +169,7 @@ pub struct CoverageMetrics {
 }
 
 /// Aggregate of one SUT, optionally of one case class.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AggregatedResult {
     pub sut: String,
@@ -191,7 +191,7 @@ pub struct AggregatedResult {
 }
 
 /// Totals of an aggregation.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AggregationMetadata {
     pub total_runs: usize,
@@ -202,7 +202,7 @@ pub struct AggregationMetadata {
 }
 
 /// The content of an aggregates file.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct AggregationOutput {
     pub version: String,
     pub timestamp: String,

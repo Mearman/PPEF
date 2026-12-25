@@ -67,7 +67,7 @@ pub struct ExploratoryEvaluatorConfig {
 }
 
 /// Rank of one SUT on one metric.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 pub struct SutMetricRanking {
     pub sut: String,
     /// Mean of the SUT's aggregate means.
@@ -81,7 +81,7 @@ pub struct SutMetricRanking {
 }
 
 /// Comparison of two SUTs on one metric.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PairwiseComparison {
     pub sut_a: String,
@@ -100,7 +100,7 @@ pub struct PairwiseComparison {
 }
 
 /// Effect of a case class on a SUT's metric.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CaseClassEffect {
     /// `undefined` for aggregates without a case class.
@@ -113,7 +113,7 @@ pub struct CaseClassEffect {
 }
 
 /// Correlation of two metrics over the aggregates.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MetricCorrelation {
     pub metric_a: String,
@@ -124,7 +124,7 @@ pub struct MetricCorrelation {
 }
 
 /// Counts over an exploratory analysis.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ExploratoryTotals {
     pub suts_analyzed: usize,
@@ -136,7 +136,7 @@ pub struct ExploratoryTotals {
 }
 
 /// Data of an exploratory evaluation.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ExploratoryEvaluationSummary {
     pub version: String,
