@@ -379,10 +379,20 @@ const NOISE: &[&str] = &[
     "fatal: not a git repository",
 ];
 
+/// `text` with the run's directory replaced by `<DIR>`, and on Windows the separator that follows it, plain or JSON escaped, written as the recordings have it.
+fn without_directory(text: &str, directory: &str) -> String {
+    if !cfg!(windows) {
+        return text.replace(directory, "<DIR>");
+    }
+    text.replace(&directory.replace('\\', "\\\\"), "<DIR>")
+        .replace(directory, "<DIR>")
+        .replace("<DIR>\\\\", "<DIR>/")
+        .replace("<DIR>\\", "<DIR>/")
+}
+
 fn normal(mut outcome: Outcome, directory: &str) -> Outcome {
     let stream = |text: &str| {
-        let lines: Vec<String> = text
-            .replace(directory, "<DIR>")
+        let lines: Vec<String> = without_directory(text, directory)
             .split('\n')
             .filter(|line| !NOISE.iter().any(|noise| line.starts_with(noise)))
             .map(|line| {
@@ -403,7 +413,7 @@ fn normal(mut outcome: Outcome, directory: &str) -> Outcome {
         .map(|(path, content)| {
             (
                 without_stamps(path),
-                normal_file(&content.replace(directory, "<DIR>")),
+                normal_file(&without_directory(content, directory)),
             )
         })
         .collect();
@@ -580,6 +590,16 @@ fn diverge(name: &str, want: &mut Outcome, got: &mut Outcome) {
                     *content = without_keys(content, &derived);
                 }
             }
+        }
+        // 2.0.3 wrote the aggregates over the results when the name had no `-results-` in it.
+        "aggregate overwrites input" => {
+            want.stdout = want.stdout.replace(
+                "Aggregates written to: data.json",
+                "Aggregates written to: data-aggregates.json",
+            );
+            let written = want.files.shift_remove("data.json").unwrap();
+            want.files
+                .insert("data-aggregates.json".to_owned(), written);
         }
         // `ppef run` ignored `output.format`, because the flag it did not get had a default.
         "run configured format" => {
