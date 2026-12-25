@@ -89,8 +89,7 @@ A SUT is a callable that, given optional configuration, returns an object with:
 - `config: object` -- resolved configuration
 - `run(inputs) -> result` -- execute the SUT on given inputs, returning an arbitrary result object
 
-In TypeScript: `SUT<TInputs, TResult>`
-In Python: any callable returning an object with `id`, `config`, and `run` attributes
+In Rust: the `ppef::host::{SutDefinition, Sut}` traits. The Python and npm packages take the host language's own objects, described in [python.md](../docs/python.md) and [javascript.md](../docs/javascript.md).
 
 ### 3.2 Case Definition
 
