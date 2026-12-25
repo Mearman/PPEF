@@ -24,11 +24,18 @@ The native `ppef` binary runs binary subjects with JSON case and metrics definit
 
 | 2.x | Rust |
 | --- | --- |
-| Result, case and SUT types | `ppef::types` |
-| Aggregate types | `ppef::aggregation` |
-| Claim types | `ppef::claims` |
-| Perturbation types | `ppef::robustness` |
-| Evaluator types | `ppef::evaluators` |
+| `ArtefactReference`, `CorrectnessResult`, `EvaluationCase`, `EvaluationResult`, `FailureType`, `Provenance`, `RankedItem`, `ResultBatch`, `ResultMetrics`, `ResultOutputs`, `RunContext`, `SutRegistration`, `SutRole` | `ppef::types` |
+| `CaseDefinition`, `SutDefinition` | `host::{CaseDefinition, SutDefinition}` |
+| `SutFactory` | `registry::FnSutDefinition::new` takes the closure |
+| `CaseInputs`, `Primitive` | dropped: `EvaluationCase::inputs` is a `serde_json::Value`, so there is no separate type for its shape or its scalars |
+| `AggregatedResult`, `AggregationOutput`, `AggregationPipelineOptions`, `ComparisonMetrics`, `CoverageMetrics`, `SummaryStats` | `ppef::aggregation` |
+| `ClaimBase`, `ClaimEvaluation`, `ClaimEvaluationSummary`, `ClaimEvidence`, `ClaimSetting`, `ComparisonDirection`, `DocumentedClaim`, `EvaluationClaim`, `IntervalClaim`, `MeasuredClaim`, `PointClaim`, `ScopeSelection`, `SettingEvaluation`, `ValidityScope` | `ppef::claims` |
+| `ClaimStatus` | `renderers::ClaimStatus` |
+| `PerturbationConfig`, `PerturbationType`, `RobustnessMetrics`, `RobustnessAnalysisOutput`, `RobustnessAnalysisResult` | `robustness::{PerturbationConfig, RobustnessMetrics, RobustnessAnalysisOutput, RobustnessAnalysisResult}`; `PerturbationType` is `PerturbationKind` |
+| `ClaimsEvaluatorConfig`, `EvaluationContext`, `EvaluationOutput`, `EvaluationSummary`, `ExploratoryEvaluationSummary`, `ExploratoryEvaluatorConfig`, `MetricsCriterion`, `MetricsCriterionResult`, `MetricsCriterionType`, `MetricsEvaluationSummary`, `MetricsEvaluatorConfig`, `RobustnessEvaluatorConfig`, `ValidationResult`, `CaseClassEffect`, `MetricCorrelation`, `MetricDirection`, `PairwiseComparison`, `SutMetricRanking` | `ppef::evaluators` |
+| `IEvaluator` | `evaluators::Evaluator` |
+| `ClaimsEvaluatorData`, `MetricsEvaluatorData`, `RobustnessEvaluatorData`, `ExploratoryEvaluatorData`, `CustomEvaluatorData` | dropped: the data of `EvaluationOutput<T>` is its type parameter, so no alias is needed |
+| `EvaluationType`, `EvaluatorConfig`, `CustomEvaluatorConfig` | dropped: `prepare_evaluator` takes the type name and the configuration as JSON, and a custom evaluator implements `Evaluator` |
 
 ### `registry`
 
@@ -55,6 +62,8 @@ The native `ppef` binary runs binary subjects with JSON case and metrics definit
 | `shardPath`, `WorkerThreadsExecutor`, `executeWithWorkerThreads`, worker response types | `executor::shard`, and `executor::threaded::run_threaded` for Rust users |
 | `ParallelExecutor`, `executeParallel`, `generateWorkerNames` | dropped: they pass options the command line does not have |
 | `WorkerExecutor`, worker message, factory, path and port types | dropped: module loading for Node worker threads, which belongs to the npm package |
+| `SerializedCase`, `SerializedSut`, `RunBatch`, `ParallelExecutorOptions`, `WorkerThreadsExecutorOptions`, `IWorker`, `IWorkerFactory`, `IWorkerEntryPath`, `IModuleLoader`, `IParentPort`, `WorkerFactory`, `WorkerEntryPath`, `WorkerMessage`, `WorkerResponse`, `WorkerOutputMessage`, `WorkerSuccessMessage`, `WorkerErrorMessage` | dropped with the Node worker threads they describe; `executor::shard` carries the runs and results between workers |
+| `ILogger`, `ConsoleLogger` | `executor::platform::{Logger, StderrLogger}` |
 | `BinarySut`, `createBinarySut`, `BinarySutConfig`, `CreateBinarySutOptions` | `executor::binary` |
 
 ### `collector`
@@ -62,12 +71,15 @@ The native `ppef` binary runs binary subjects with JSON case and metrics definit
 | 2.x | Rust |
 | --- | --- |
 | `ResultCollector`, `resultCollector`, `ResultFilter`, `AggregationOptions`, `ValidationError` | `collector` (`resultCollector` is `RESULT_COLLECTOR`) |
+| `SchemaValidationResult` | `collector::SchemaValidation` |
 | `validateResult`, `validateCase`, `validateSutRegistration`, `SchemaValidation` | `collector` |
 | `deepFreeze` | dropped: ownership prevents mutation |
 
 ### `statistical`
 
 Every function, constant and type keeps its name in Rust case under `ppef::statistical`: `mann_whitney_u_test`, `normal_cdf`, `cohens_d`, `cohens_dz`, `confidence_interval`, `bootstrap_mean_interval`, `bootstrap_independent_difference_interval`, `wilcoxon_signed_rank`, `benjamini_hochberg`, `create_random`.
+
+Also: `mannWhitneyUTest` is `mann_whitney_u_test`, `bootstrapMeanInterval` `bootstrap_mean_interval`, `bootstrapIndependentDifferenceInterval` `bootstrap_independent_difference_interval`, `benjaminiHochberg` `benjamini_hochberg`, `cohensD` `cohens_d`, `cohensDz` `cohens_dz`, `confidenceInterval` `confidence_interval`, `normalCDF` `normal_cdf`, `createRandom` `create_random`, `WilcoxonResult`, `ConfidenceInterval`, `BootstrapOptions`, `WILCOXON_EXACT_LIMIT`, `DEFAULT_BOOTSTRAP_ITERATIONS`, `DEFAULT_BOOTSTRAP_SEED` and `DEFAULT_CONFIDENCE_LEVEL` keep their names.
 
 ### `aggregation`, `renderers`
 
@@ -82,7 +94,7 @@ Every function, constant and type keeps its name in Rust case under `ppef::stati
 | 2.x | Rust |
 | --- | --- |
 | `ClaimsEvaluator`, `MINIMUM_OBSERVATIONS`, `MetricsEvaluator`, `RobustnessEvaluator`, `ExploratoryEvaluator`, `EvaluatorRegistry` | `ppef::evaluators` (the registry is a value, not a static) |
-| `createPerturbation`, `getPerturbation`, `PERTURBATIONS`, the four built-in perturbations | `ppef::robustness` |
+| `Perturbation`, `createPerturbation`, `getPerturbation`, `PERTURBATIONS`, `edgeRemovalPerturbation`, `nodeRemovalPerturbation`, `seedShiftPerturbation`, `weightNoisePerturbation` | `ppef::robustness` (the last four are `EDGE_REMOVAL`, `NODE_REMOVAL`, `SEED_SHIFT`, `WEIGHT_NOISE`) |
 | `JsonSchemaValidator`, `createValidator`, `formatValidationErrors` | `schemas::JsonSchemaCompiler` |
 
 ## Not carried over
