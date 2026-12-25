@@ -4,9 +4,12 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 mod docs;
+mod krate;
 mod npm;
 mod python;
 mod run;
+#[cfg(test)]
+mod rust_only;
 
 /// The repository root.
 fn root() -> PathBuf {
@@ -19,9 +22,10 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let root = root();
     let outcome = match args.first().map(String::as_str) {
+        Some("crate") => krate::task(&root, &args[1..]),
         Some("npm") => npm::task(&root, &args[1..]),
         Some("python") => python::task(&root, &args[1..]),
-        _ => Err("usage: cargo xtask <npm|python> <build|smoke>".to_owned()),
+        _ => Err("usage: cargo xtask <crate|npm|python> <build|smoke>".to_owned()),
     };
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
