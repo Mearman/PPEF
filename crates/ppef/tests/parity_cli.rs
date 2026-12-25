@@ -379,20 +379,33 @@ const NOISE: &[&str] = &[
     "fatal: not a git repository",
 ];
 
-/// `text` with the run's directory replaced by `<DIR>`, and on Windows the separator that follows it, plain or JSON escaped, written as the recordings have it.
+/// `text` with the run's directory replaced by `<DIR>`.
 fn without_directory(text: &str, directory: &str) -> String {
-    if !cfg!(windows) {
-        return text.replace(directory, "<DIR>");
-    }
     text.replace(&directory.replace('\\', "\\\\"), "<DIR>")
         .replace(directory, "<DIR>")
-        .replace("<DIR>\\\\", "<DIR>/")
-        .replace("<DIR>\\", "<DIR>/")
+}
+
+/// A printed or listed path with `/` separators, as the recordings have them. 2.0.3 also used the platform's own.
+fn portable(text: String) -> String {
+    if cfg!(windows) {
+        text.replace('\\', "/")
+    } else {
+        text
+    }
+}
+
+/// [`portable`] for paths inside JSON text, where a separator is escaped and a lone backslash is not one.
+fn portable_json(text: String) -> String {
+    if cfg!(windows) {
+        text.replace("\\\\", "/")
+    } else {
+        text
+    }
 }
 
 fn normal(mut outcome: Outcome, directory: &str) -> Outcome {
     let stream = |text: &str| {
-        let lines: Vec<String> = without_directory(text, directory)
+        let lines: Vec<String> = portable(without_directory(text, directory))
             .split('\n')
             .filter(|line| !NOISE.iter().any(|noise| line.starts_with(noise)))
             .map(|line| {
@@ -412,8 +425,8 @@ fn normal(mut outcome: Outcome, directory: &str) -> Outcome {
         .iter()
         .map(|(path, content)| {
             (
-                without_stamps(path),
-                normal_file(&without_directory(content, directory)),
+                portable(without_stamps(path)),
+                normal_file(&portable_json(without_directory(content, directory))),
             )
         })
         .collect();
