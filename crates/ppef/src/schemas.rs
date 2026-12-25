@@ -12,7 +12,7 @@ use crate::evaluators::config::{
     claims_schema, custom_schema, exploratory_schema, metrics_schema, robustness_schema,
 };
 use crate::evaluators::{ExploratoryEvaluationSummary, MetricsEvaluationSummary};
-use crate::executor::{SchemaCompiler, SchemaValidator};
+use crate::executor::{ExecutorConfig, SchemaCompiler, SchemaValidator};
 use crate::host::{HostError, HostResult};
 use crate::robustness::RobustnessAnalysisOutput;
 use crate::types::{CorrectnessResult, EvaluationResult, Provenance, RunContext};
@@ -170,6 +170,7 @@ fn output<T: JsonSchema>(title: &str) -> Value {
         .into_generator()
         .into_root_schema_for::<T>()
         .to_value();
+    without_absent_nulls(&mut schema);
     schema["title"] = json!(title);
     schema
 }
@@ -178,6 +179,164 @@ fn titled(mut schema: Value, title: &str, description: &str) -> Value {
     schema["title"] = json!(title);
     schema["description"] = json!(description);
     schema
+}
+
+/// What editors show for each value of the enumerations.
+const VALUE_DESCRIPTIONS: &[&[(&str, &str)]] = &[
+    &[
+        (
+            "primary",
+            "The system being evaluated; the novel algorithm or implementation",
+        ),
+        ("baseline", "A reference implementation for comparison"),
+        ("oracle", "Ground truth provider; defines correct answers"),
+    ],
+    &[
+        ("global", "Claim applies across all cases and conditions"),
+        ("caseClass", "Claim applies within a specific case class"),
+        ("parameterRange", "Claim applies within a parameter range"),
+        (
+            "localStructure",
+            "Claim applies to local structural properties",
+        ),
+    ],
+    &[
+        ("higher-better", "Higher values indicate better performance"),
+        ("lower-better", "Lower values indicate better performance"),
+    ],
+    &[
+        ("gt", "Greater than"),
+        ("gte", "Greater than or equal to"),
+        ("lt", "Less than"),
+        ("lte", "Less than or equal to"),
+        ("eq", "Equal to"),
+    ],
+    &[
+        (
+            "threshold",
+            "Compare a metric against a fixed threshold value",
+        ),
+        ("baseline", "Compare a metric against a baseline SUT"),
+        (
+            "target-range",
+            "Check that a metric falls within a target range",
+        ),
+    ],
+];
+
+/// The strings an enumeration allows, however it is written.
+fn enumerated(schema: &Value) -> Option<Vec<&str>> {
+    if let Some(values) = schema.get("enum") {
+        return values.as_array()?.iter().map(Value::as_str).collect();
+    }
+    if let Some(value) = schema.get("const") {
+        return Some(vec![value.as_str()?]);
+    }
+    let choices = schema.get("oneOf")?.as_array()?;
+    let values: Option<Vec<Vec<&str>>> = choices.iter().map(enumerated).collect();
+    Some(values?.concat())
+}
+
+/// Describe each known enumeration value by value, and drop the `null` of properties that are omitted rather than written empty.
+fn finish(schema: &mut Value) {
+    let known = enumerated(schema).and_then(|values| {
+        VALUE_DESCRIPTIONS.iter().find(|table| {
+            table.len() == values.len() && table.iter().all(|(value, _)| values.contains(value))
+        })
+    });
+    if let (Some(table), Some(object)) = (known, schema.as_object_mut()) {
+        object.shift_remove("enum");
+        object.insert("type".to_owned(), json!("string"));
+        let choices = table
+            .iter()
+            .map(|(value, description)| json!({"const": value, "description": description}))
+            .collect();
+        object.insert("oneOf".to_owned(), Value::Array(choices));
+        return;
+    }
+    match schema {
+        Value::Object(object) => object.values_mut().for_each(finish),
+        Value::Array(items) => items.iter_mut().for_each(finish),
+        _ => {}
+    }
+}
+
+/// An optional property of an output is left out when it has no value, so it is never `null`.
+fn without_absent_nulls(schema: &mut Value) {
+    let required: Vec<String> = schema["required"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|name| name.as_str().map(str::to_owned))
+        .collect();
+    if let Some(properties) = schema.get_mut("properties").and_then(Value::as_object_mut) {
+        for (name, property) in properties {
+            if required.contains(name) {
+                continue;
+            }
+            if let Some(types) = property.get_mut("type").and_then(Value::as_array_mut) {
+                types.retain(|kind| kind != "null");
+                if let [only] = types.as_slice() {
+                    property["type"] = only.clone();
+                }
+            }
+            if let Some(choices) = property.get_mut("anyOf").and_then(Value::as_array_mut) {
+                choices.retain(|choice| choice != &json!({"type": "null"}));
+            }
+        }
+    }
+    match schema {
+        Value::Object(object) => object.values_mut().for_each(without_absent_nulls),
+        Value::Array(items) => items.iter_mut().for_each(without_absent_nulls),
+        _ => {}
+    }
+}
+
+/// The settings an experiment has when it does not state them.
+fn add_defaults(properties: &mut Value) {
+    let executor = ExecutorConfig::default();
+    let settings = &mut properties["executor"]["properties"];
+    settings["continueOnError"]["default"] = json!(executor.continue_on_error);
+    settings["repetitions"]["default"] = json!(executor.repetitions);
+    settings["seedBase"]["default"] = json!(executor.seed_base as i64);
+    settings["timeoutMs"]["default"] = json!(executor.timeout_ms);
+    settings["collectProvenance"]["default"] = json!(executor.collect_provenance);
+    properties["output"]["properties"]["format"]["default"] = json!("json-pretty");
+    properties["output"]["properties"]["aggregate"]["default"] = json!(true);
+}
+
+/// The largest value editors accept for each integer setting that would otherwise be unbounded; [`INTEGER_LIMIT`] for the rest.
+const INTEGER_LIMITS: &[(&str, u64)] = &[
+    ("repetitions", 10_000),
+    ("timeoutMs", 86_400_000),
+    ("concurrency", 256),
+    ("binaryTimeout", 86_400_000),
+    ("runsPerLevel", 10_000),
+];
+const INTEGER_LIMIT: u64 = i32::MAX as u64;
+
+/// Give every integer setting bounds, as the published schema always has. The program itself does not apply them.
+fn bound_integers(schema: &mut Value) {
+    if let Some(properties) = schema.get_mut("properties").and_then(Value::as_object_mut) {
+        for (name, property) in properties {
+            if property["type"] == "integer" && property.get("maximum").is_none() {
+                let limit = INTEGER_LIMITS
+                    .iter()
+                    .find(|(setting, _)| setting == name)
+                    .map_or(INTEGER_LIMIT, |(_, limit)| *limit);
+                property["maximum"] = json!(limit);
+            }
+            // The smallest integer a double carries exactly, for a setting that may be negative.
+            if property["type"] == "integer" && property.get("minimum").is_none() {
+                property["minimum"] = json!(-((1_i64 << 53) - 1));
+            }
+        }
+    }
+    match schema {
+        Value::Object(object) => object.values_mut().for_each(bound_integers),
+        Value::Array(items) => items.iter_mut().for_each(bound_integers),
+        _ => {}
+    }
 }
 
 /// The content of `ppef.schema.json`: an experiment configuration at the root, and under `$defs` the standalone evaluator configurations and the output types.
@@ -297,7 +456,11 @@ pub fn ppef_schema() -> Value {
         .map(|(name, definition)| (name.to_owned(), definition))
         .collect();
     schema.insert("$defs".to_owned(), Value::Object(definitions));
-    Value::Object(schema)
+    let mut schema = Value::Object(schema);
+    add_defaults(&mut schema["properties"]);
+    bound_integers(&mut schema);
+    finish(&mut schema);
+    schema
 }
 
 /// [`ppef_schema`] as the text of the committed file.
