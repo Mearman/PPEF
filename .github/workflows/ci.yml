@@ -34,7 +34,7 @@ jobs:
       - run: cargo clippy -p ppef --all-targets --locked --features python -- -D warnings
       - run: cargo clippy -p ppef --lib --locked --target wasm32-unknown-unknown --features wasm -- -D warnings
       - run: cargo clippy -p ppef --lib --locked --target wasm32-unknown-unknown --features wasm-cli -- -D warnings
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --no-fail-fast
 
   # The Rust tests compare the committed schema with the generated one; this job hands over the generated one.
   schema:

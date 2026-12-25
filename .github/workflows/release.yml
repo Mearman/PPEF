@@ -3,12 +3,26 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      crate:
+        description: Publish the crate to crates.io
+        type: boolean
+        default: true
+      pypi:
+        description: Publish ppef-eval to PyPI
+        type: boolean
+        default: true
+      npm:
+        description: Publish ppef to npm
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 jobs:
   crate:
+    if: inputs.crate
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -58,6 +72,7 @@ jobs:
           path: dist/*.tar.gz
 
   pypi:
+    if: inputs.pypi
     needs: [wheels, sdist]
     runs-on: ubuntu-latest
     environment: release
@@ -72,6 +87,7 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@v1.14.3
 
   npm:
+    if: inputs.npm
     runs-on: ubuntu-latest
     environment: release
     permissions:
