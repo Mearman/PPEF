@@ -46,14 +46,22 @@ fn build(root: &Path) -> Result<PathBuf, String> {
         .file_stem()
         .ok_or("the package has no name")?
         .to_owned();
+    // Outside the repository, or cargo takes the unpacked crate for a stray member of this workspace.
+    let unpacked = env::temp_dir().join(format!("ppef-crate-{}", std::process::id()));
+    if unpacked.exists() {
+        io(fs::remove_dir_all(&unpacked), &unpacked)?;
+    }
+    io(fs::create_dir_all(&unpacked), &unpacked)?;
+    let file = archive.file_name().ok_or("the package has no name")?;
+    io(fs::copy(&archive, unpacked.join(file)), &archive)?;
     // A relative name, since some `tar` builds read a drive letter as a remote host.
     checked(
         Command::new("tar")
-            .current_dir(&packages)
+            .current_dir(&unpacked)
             .arg("-xzf")
-            .arg(archive.file_name().ok_or("the package has no name")?),
+            .arg(file),
     )?;
-    Ok(packages.join(name))
+    Ok(unpacked.join(name))
 }
 
 fn smoke(root: &Path) -> Result<(), String> {
