@@ -26,6 +26,11 @@ pub fn normal_cdf(z: f64) -> f64 {
 /// Result of [`mann_whitney_u_test`].
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MannWhitneyResult {
     /// The smaller U statistic.
     pub u: f64,
@@ -115,6 +120,11 @@ pub fn cohens_d(sample_a: &[f64], sample_b: &[f64]) -> f64 {
 
 /// The bounds of an interval.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct Bounds {
     pub lower: f64,
     pub upper: f64,

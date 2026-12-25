@@ -11,6 +11,11 @@ const ASSUMED_IO_CEILING: f64 = 100.0;
 /// Resource limits for parallel execution.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ResourceLimits {
     pub max_workers: usize,
     pub max_memory_mb: u64,

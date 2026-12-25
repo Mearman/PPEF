@@ -9,6 +9,11 @@ use crate::statistical::ecmascript::property_order;
 
 /// Outcome of a validation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct SchemaValidation {
     pub valid: bool,
     pub errors: Vec<String>,

@@ -1,11 +1,15 @@
 //! The parts of each evaluator's output that rendering reads. Each type deserialises from the evaluator's full JSON output and ignores the rest.
 
-use indexmap::IndexMap;
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// Status of a claim evaluation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum ClaimStatus {
     Satisfied,
     Violated,
@@ -17,6 +21,11 @@ pub enum ClaimStatus {
 /// The described claim.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ClaimDescription {
     pub claim_id: String,
     pub description: String,
@@ -27,6 +36,11 @@ pub struct ClaimDescription {
 /// Evidence shown for a claim.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ClaimEvidenceRow {
     pub delta: Option<f64>,
     pub adjusted_p_value: Option<f64>,
@@ -34,6 +48,11 @@ pub struct ClaimEvidenceRow {
 
 /// One claim evaluation.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ClaimRow {
     pub claim: ClaimDescription,
     pub status: ClaimStatus,
@@ -48,6 +67,11 @@ pub(super) struct ClaimsData {
 /// Robustness measures of one result.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RobustnessMeasures {
     pub variance_under_perturbation: Option<f64>,
     pub std_under_perturbation: Option<f64>,
@@ -57,6 +81,11 @@ pub struct RobustnessMeasures {
 /// One robustness result.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RobustnessRow {
     pub sut: String,
     pub perturbation: String,
@@ -67,6 +96,11 @@ pub struct RobustnessRow {
 
 /// What was analysed.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RobustnessConfigSummary {
     pub perturbations: Vec<String>,
     pub metrics: Vec<String>,
@@ -74,6 +108,11 @@ pub struct RobustnessConfigSummary {
 
 /// Data of a robustness evaluation.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RobustnessData {
     pub results: Vec<RobustnessRow>,
     pub config: RobustnessConfigSummary,
@@ -82,6 +121,11 @@ pub struct RobustnessData {
 /// The evaluated criterion.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct CriterionRow {
     pub criterion_id: String,
     #[serde(rename = "type")]
@@ -95,6 +139,11 @@ fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Option<f
 
 /// A target range; an outer `None` is an absent bound, an inner `None` a `null` one.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct TargetRangeRow {
     #[serde(default, deserialize_with = "present")]
     pub min: Option<Option<f64>>,
@@ -105,6 +154,11 @@ pub struct TargetRangeRow {
 /// What a criterion expected.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ExpectedValue {
     #[serde(rename = "type")]
     pub kind: String,
@@ -115,6 +169,11 @@ pub struct ExpectedValue {
 
 /// An observed value of one SUT.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ObservedValue {
     pub sut: String,
     pub value: Option<f64>,
@@ -122,6 +181,11 @@ pub struct ObservedValue {
 
 /// One criterion result.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MetricsResultRow {
     pub criterion: CriterionRow,
     /// `pass`, `fail` or `inconclusive`.
@@ -133,6 +197,11 @@ pub struct MetricsResultRow {
 /// Totals of a metrics evaluation.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MetricsTotals {
     pub total: f64,
     pub passed: f64,
@@ -141,6 +210,11 @@ pub struct MetricsTotals {
 
 /// Data of a metrics evaluation.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MetricsData {
     pub results: Vec<MetricsResultRow>,
     pub summary: MetricsTotals,
@@ -148,6 +222,11 @@ pub struct MetricsData {
 
 /// A SUT's ranking for a metric.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RankingRow {
     pub sut: String,
     pub mean: Option<f64>,
@@ -160,6 +239,11 @@ pub struct RankingRow {
 /// A pairwise comparison.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct PairwiseRow {
     pub sut_a: String,
     pub sut_b: String,
@@ -173,6 +257,11 @@ pub struct PairwiseRow {
 /// A case-class effect.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct CaseClassEffectRow {
     pub case_class: String,
     pub sut: String,
@@ -185,6 +274,11 @@ pub struct CaseClassEffectRow {
 /// A correlation of two metrics.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct CorrelationRow {
     pub metric_a: String,
     pub metric_b: String,
@@ -196,8 +290,13 @@ pub struct CorrelationRow {
 /// Data of an exploratory evaluation.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ExploratoryData {
-    pub rankings: IndexMap<String, Vec<RankingRow>>,
+    pub rankings: crate::json::Table<Vec<RankingRow>>,
     pub pairwise_comparisons: Vec<PairwiseRow>,
     pub case_class_effects: Option<Vec<CaseClassEffectRow>>,
     pub metric_correlations: Option<Vec<CorrelationRow>>,

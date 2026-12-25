@@ -10,6 +10,11 @@ pub const WILCOXON_EXACT_LIMIT: usize = 50;
 /// How a p-value was computed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum WilcoxonMethod {
     Exact,
     Normal,
@@ -18,6 +23,11 @@ pub enum WilcoxonMethod {
 /// Result of a Wilcoxon signed-rank test.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct WilcoxonResult {
     /// Smaller of the positive and negative rank sums.
     pub statistic: f64,

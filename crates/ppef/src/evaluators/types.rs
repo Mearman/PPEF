@@ -1,6 +1,5 @@
 //! What every evaluator takes and gives.
 
-use indexmap::IndexMap;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 
@@ -58,6 +57,11 @@ pub(super) fn shaped<T: DeserializeOwned>(
 
 /// Result of validating an evaluator configuration.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ValidationResult {
     pub valid: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -79,6 +83,11 @@ impl ValidationResult {
 /// Where an output came from.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct OutputMetadata {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input_source: Option<String>,
@@ -138,6 +147,11 @@ impl<T: Serialize> EvaluationOutput<T> {
 /// Counts that describe an evaluation in a few lines.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct EvaluationSummary {
     pub total: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -150,12 +164,17 @@ pub struct EvaluationSummary {
     pub pass_rate: Option<f64>,
     /// Further numbers or strings.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub additional: Option<IndexMap<String, Value>>,
+    pub additional: Option<crate::json::Table<Value>>,
 }
 
 /// What evaluators of aggregates work on. In JSON: `aggregates`, `rawResults` and `metadata.source`.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct EvaluationContext {
     #[serde(default)]
     pub aggregates: Vec<AggregatedResult>,
@@ -167,6 +186,11 @@ pub struct EvaluationContext {
 
 /// Facts about an [`EvaluationContext`].
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ContextMetadata {
     #[serde(default)]
     pub source: Option<String>,

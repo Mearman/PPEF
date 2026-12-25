@@ -167,6 +167,11 @@ pub fn git_namespace(results_directory: &str) -> String {
 /// Which store to create.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum CheckpointMode {
     File,
     Git,

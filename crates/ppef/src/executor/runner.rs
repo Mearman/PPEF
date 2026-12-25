@@ -60,6 +60,11 @@ pub enum ExecutorError {
 /// Configuration of an [`Executor`]; the JSON form is the `executor` object of an experiment file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ExecutorConfig {
     /// Carry on after a failed run.
     pub continue_on_error: bool,
@@ -94,10 +99,10 @@ pub struct ExecutorConfig {
     pub output_schema: Option<Value>,
     /// Per subject replacements of `output_schema`.
     #[serde(skip_serializing_if = "IndexMap::is_empty")]
-    pub sut_output_schemas: IndexMap<String, Value>,
+    pub sut_output_schemas: crate::json::Table<Value>,
     /// Per case replacements of `input_schema`.
     #[serde(skip_serializing_if = "IndexMap::is_empty")]
-    pub case_input_schemas: IndexMap<String, Value>,
+    pub case_input_schemas: crate::json::Table<Value>,
 }
 
 impl Default for ExecutorConfig {
@@ -125,6 +130,11 @@ impl Default for ExecutorConfig {
 /// One run of a plan.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct PlannedRun {
     pub run_id: String,
     pub sut_id: String,
@@ -133,12 +143,17 @@ pub struct PlannedRun {
     pub seed: f64,
     /// Configuration overrides for the subject.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub config: Option<Map<String, Value>>,
+    pub config: Option<crate::json::JsonObject>,
 }
 
 /// A run that failed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RunError {
     pub run_id: String,
     pub error: String,
@@ -147,6 +162,11 @@ pub struct RunError {
 /// Progress after a completed run.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ExecutionProgress {
     pub total: usize,
     pub completed: usize,
@@ -160,6 +180,11 @@ pub struct ExecutionProgress {
 /// What an execution produced.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ExecutionSummary {
     pub total_runs: usize,
     pub successful_runs: usize,

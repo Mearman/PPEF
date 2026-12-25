@@ -30,6 +30,11 @@ pub type RowOrder = Box<dyn Fn(&Row, &Row) -> Ordering>;
 
 /// LaTeX column alignment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum ColumnAlign {
     #[serde(rename = "l")]
     Left,
@@ -86,6 +91,11 @@ pub struct TableRenderSpec {
 /// Format of rendered content.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum RenderFormat {
     Latex,
     Markdown,
@@ -94,6 +104,11 @@ pub enum RenderFormat {
 
 /// A rendered document.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RenderOutput {
     pub id: String,
     pub filename: String,
@@ -154,6 +169,11 @@ pub trait Renderer {
 
 /// The symbol shown for each claim status.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ClaimStatusDisplay {
     pub satisfied: Cow<'static, str>,
     pub violated: Cow<'static, str>,

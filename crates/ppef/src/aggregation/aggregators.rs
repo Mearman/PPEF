@@ -131,6 +131,11 @@ pub fn compute_comparison<'a>(
 
 /// A result's place in a ranking.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct Ranking<'a> {
     pub result: &'a EvaluationResult,
     /// The ranked metric value.

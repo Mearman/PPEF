@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::types::{
     EvaluationOutput, EvaluationSummary, Evaluator, EvaluatorError, OutputMetadata,
@@ -22,13 +22,18 @@ const VERSION: &str = "1.0.0";
 /// Configuration of the robustness evaluator.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct RobustnessEvaluatorConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub options: Option<Map<String, Value>>,
+    pub options: Option<crate::json::JsonObject>,
     pub metrics: Vec<String>,
     /// Values of the run configuration key `perturbation` to analyse.
     pub perturbations: Vec<String>,

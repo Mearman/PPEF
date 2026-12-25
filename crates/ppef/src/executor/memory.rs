@@ -31,6 +31,11 @@ pub trait MemoryProbe {
 /// Memory usage statistics.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MemoryStats {
     pub rss_bytes: f64,
     pub heap_total_bytes: f64,
@@ -47,6 +52,11 @@ pub struct MemoryStats {
 /// How close memory usage is to exhaustion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum MemoryWarningLevel {
     Normal,
     Warning,

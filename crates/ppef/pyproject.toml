@@ -1,0 +1,26 @@
+[build-system]
+requires = ["maturin>=1.17,<2"]
+build-backend = "maturin"
+
+[project]
+name = "ppef-eval"
+description = "Claim-driven, deterministic evaluation framework for experiments"
+requires-python = ">=3.10"
+license = "MIT"
+dynamic = ["version"]
+classifiers = [
+    "Programming Language :: Rust",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/Mearman/PPEF"
+
+[project.scripts]
+ppef = "ppef:main"
+
+[tool.maturin]
+module-name = "ppef"
+bindings = "pyo3"
+features = ["python"]
+strip = true

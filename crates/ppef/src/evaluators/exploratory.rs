@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::claims::MINIMUM_OBSERVATIONS;
 use super::comparison::{Correctable, compare_observations, correct_families};
@@ -24,6 +24,11 @@ const DEFAULT_SIGNIFICANCE: f64 = 0.05;
 /// Which end of a metric ranks first.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub enum MetricDirection {
     #[default]
     HigherBetter,
@@ -43,13 +48,18 @@ impl<'de> Deserialize<'de> for MetricDirection {
 /// Configuration of the exploratory evaluator.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ExploratoryEvaluatorConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub options: Option<Map<String, Value>>,
+    pub options: Option<crate::json::JsonObject>,
     /// All metrics when absent or empty.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metrics: Option<Vec<String>>,
@@ -57,7 +67,7 @@ pub struct ExploratoryEvaluatorConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub suts: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub metric_directions: Option<IndexMap<String, MetricDirection>>,
+    pub metric_directions: Option<crate::json::Table<MetricDirection>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub significance_level: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -68,6 +78,11 @@ pub struct ExploratoryEvaluatorConfig {
 
 /// Rank of one SUT on one metric.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct SutMetricRanking {
     pub sut: String,
     /// Mean of the SUT's aggregate means.
@@ -83,6 +98,11 @@ pub struct SutMetricRanking {
 /// Comparison of two SUTs on one metric.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct PairwiseComparison {
     pub sut_a: String,
     pub sut_b: String,
@@ -102,6 +122,11 @@ pub struct PairwiseComparison {
 /// Effect of a case class on a SUT's metric.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct CaseClassEffect {
     /// `undefined` for aggregates without a case class.
     pub case_class: String,
@@ -115,6 +140,11 @@ pub struct CaseClassEffect {
 /// Correlation of two metrics over the aggregates.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct MetricCorrelation {
     pub metric_a: String,
     pub metric_b: String,
@@ -126,23 +156,33 @@ pub struct MetricCorrelation {
 /// Counts over an exploratory analysis.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ExploratoryTotals {
     pub suts_analyzed: usize,
     pub metrics_analyzed: usize,
     pub pairwise_comparisons_count: usize,
     pub significant_differences: usize,
     pub case_classes_analyzed: usize,
-    pub best_sut_per_metric: IndexMap<String, String>,
+    pub best_sut_per_metric: crate::json::Texts,
 }
 
 /// Data of an exploratory evaluation.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "wasm",
+    derive(tsify::Tsify),
+    tsify(hashmap_as_object, missing_as_null)
+)]
 pub struct ExploratoryEvaluationSummary {
     pub version: String,
     pub timestamp: String,
     /// By metric, in ECMAScript property order.
-    pub rankings: IndexMap<String, Vec<SutMetricRanking>>,
+    pub rankings: crate::json::Table<Vec<SutMetricRanking>>,
     pub pairwise_comparisons: Vec<PairwiseComparison>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub case_class_effects: Option<Vec<CaseClassEffect>>,
