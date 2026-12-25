@@ -1,0 +1,27 @@
+[package]
+name = "ppef"
+description = "Claim-driven, deterministic evaluation framework for experiments"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme = "../../README.md"
+
+[dependencies]
+futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+indexmap = { version = "2", features = ["serde"] }
+libm = "0.2"
+ryu-js = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sha2 = "0.10"
+thiserror = "2"
+
+# Only the native host implementations (timer threads, process memory, system memory) need these.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+futures = { version = "0.3", default-features = false, features = ["std", "executor"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+
+[lints]
+workspace = true
