@@ -92,6 +92,7 @@ Fixed rather than reproduced:
 - Worker execution ignored the configured metrics extractor ([#45](https://github.com/Mearman/PPEF/issues/45)), and each worker ran the whole plan.
 - `--no-aggregate`, `output.format` under `run`, and repetitions and binary subjects under `plan` had no effect.
 - A second Git checkpoint on one commit failed, and checkpoint history was always empty.
+- `aggregate` without `-o` overwrote its input when the name had no `-results-` in it; it now writes `<name>-aggregates.json`.
 - A binary subject that exited without reading a large input crashed the process.
 - `wilcoxonSignedRank` looped forever on a `NaN` difference; it now returns `NaN`.
 - The package required `typescript@5.0.0` as a peer dependency, which does not exist ([#46](https://github.com/Mearman/PPEF/issues/46)).

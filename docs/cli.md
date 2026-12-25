@@ -1,6 +1,6 @@
 # Command line and evaluators
 
-The typical pipeline chains CLI commands: validate, run, aggregate, then evaluate.
+The typical pipeline chains CLI commands: validate, run, aggregate, then evaluate. The commands below continue from the [README quick start](../README.md#quick-start), in its directory.
 
 ```
 ppef validate config.json
@@ -35,20 +35,25 @@ ppef run experiment.json -o ./output -j 4 --verbose
 ppef run experiment.json --unsafe-in-process  # No worker isolation (debugging only)
 ```
 
-The output directory contains a results JSON and (by default) an aggregates JSON.
+The output directory contains `<name>-results-<timestamp>.json` and (by default) `<name>-aggregates-<timestamp>.json`, where `<name>` is the experiment's name. The later commands call the results file `results.json`; after a single run of the quick start:
+
+```bash
+cp results/echo-results-*.json results.json
+```
 
 ## 4. Aggregate Results
 
 Compute summary statistics, pairwise comparisons, and rankings from raw results:
 
 ```bash
-ppef aggregate results.json
 ppef aggregate results.json -o aggregates.json --compute-comparisons
 ```
 
+Without `-o`, a `-results-` in the input's name becomes `-aggregates-`; any other name gets `-aggregates` appended (`results.json` gives `results-aggregates.json`).
+
 ## 5. Evaluate Results
 
-Run evaluators against aggregated (or raw) results. Each evaluator type takes a JSON config file.
+Run evaluators against aggregated (or raw) results. Each evaluator type takes a JSON config file. Without `-o`, the output is `<input>-evaluation-<type>.json`, and with `-f latex` a `.tex` file named after the table.
 
 ### Claims: Test Explicit Hypotheses
 
@@ -65,15 +70,30 @@ ppef evaluate results.json -t claims -c claims.json -v
   "claims": [
     {
       "claimId": "C001",
-      "description": "Primary has greater accuracy than baseline",
-      "sut": "primary-sut",
-      "baseline": "baseline-sut",
-      "metric": "accuracy",
+      "kind": "point",
+      "description": "The echoed length is above zero",
+      "sut": "echo",
+      "metric": "length",
       "direction": "greater",
+      "threshold": 0,
       "scope": "global"
     }
   ],
   "significanceLevel": 0.05
+}
+```
+
+A claim comparing two subjects names both, and needs at least five cases run by each:
+
+```json
+{
+  "claimId": "C002",
+  "description": "Primary has greater accuracy than baseline",
+  "sut": "primary-sut",
+  "baseline": "baseline-sut",
+  "metric": "accuracy",
+  "direction": "greater",
+  "scope": "global"
 }
 ```
 
@@ -110,22 +130,22 @@ ppef evaluate aggregates.json -t metrics -c metrics-config.json
 {
   "criteria": [
     {
-      "criterionId": "exec-time",
-      "description": "Execution time under 1000ms",
+      "criterionId": "short",
+      "description": "Length under 1000",
       "type": "threshold",
-      "metric": "executionTime",
+      "metric": "length",
       "sut": "*",
       "threshold": { "operator": "lt", "value": 1000 }
     },
     {
-      "criterionId": "f1-range",
-      "description": "F1 score in [0.8, 1.0]",
+      "criterionId": "length-range",
+      "description": "Length in [1, 10]",
       "type": "target-range",
-      "metric": "f1Score",
+      "metric": "length",
       "sut": "*",
       "targetRange": {
-        "min": 0.8,
-        "max": 1.0,
+        "min": 1,
+        "max": 10,
         "minInclusive": true,
         "maxInclusive": true
       }
@@ -134,9 +154,11 @@ ppef evaluate aggregates.json -t metrics -c metrics-config.json
 }
 ```
 
+`metric` is a name your metrics extractor produces. A criterion naming any other is `inconclusive`.
+
 ### Robustness: Sensitivity Under Perturbations
 
-Measure how performance degrades under perturbations at varying intensity levels:
+Measure how a metric varies under perturbations. Runs whose configuration has a `perturbation` key are the perturbed ones and the rest form the baseline, so results without that key have nothing to compare:
 
 ```bash
 ppef evaluate results.json -t robustness -c robustness-config.json
@@ -158,8 +180,8 @@ ppef evaluate results.json -t robustness -c robustness-config.json
 All evaluators support JSON and LaTeX output:
 
 ```bash
-ppef evaluate aggregates.json -t claims -c claims.json -f latex
-ppef evaluate aggregates.json -t metrics -c metrics.json -f json -o results.json
+ppef evaluate results.json -t claims -c claims.json -f latex
+ppef evaluate aggregates.json -t metrics -c metrics-config.json -f json -o metrics-evaluation.json
 ```
 
 ## Inline Evaluators

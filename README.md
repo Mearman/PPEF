@@ -12,7 +12,7 @@ PPEF is written in Rust and is used three ways:
 | Python package `ppef-eval` (import `ppef`) | `pip install ppef-eval` | [Python](docs/python.md) |
 | npm package `ppef`, for Node and browsers | `npm install ppef` | [JavaScript and TypeScript](docs/javascript.md) |
 
-These install commands serve releases from 3.0.0. To build from a clone of this repository, see [Development](#development).
+3.0.0 is not released yet: until it is, `npm install ppef` gives the 2.x TypeScript package, and the other two commands find nothing. To build from a clone of this repository, see [Development](#development).
 
 ## Prerequisites
 
@@ -30,7 +30,7 @@ From a clone, install the command:
 cargo install --path crates/ppef
 ```
 
-In an empty directory, save these three files.
+In an empty directory, save these three files. A `binary` subject runs `binaryCommand`; `module` and `exportName` must be present but are not read.
 
 `experiment.json`:
 
@@ -43,8 +43,8 @@ In an empty directory, save these three files.
       "id": "echo",
       "type": "binary",
       "binaryCommand": "cat",
-      "module": "",
-      "exportName": "",
+      "module": "unused",
+      "exportName": "unused",
       "registration": { "name": "Echo", "version": "1.0.0", "role": "primary" }
     }
   ],
@@ -86,7 +86,7 @@ ppef run experiment.json
 - [Python](docs/python.md) and [JavaScript and TypeScript](docs/javascript.md)
 - [Cross-language specification](spec/README.md): run IDs, module contracts, statistical procedures, conformance vectors
 - [Parity with 2.x](docs/parity.md): what each TypeScript export became and what behaves differently
-- [`ppef.schema.json`](ppef.schema.json): schemas of the configuration and every output, written by `ppef schema`
+- [`ppef.schema.json`](ppef.schema.json): schemas of the configuration and every output, written by `ppef schema -o ppef.schema.json`
 
 ## Development
 

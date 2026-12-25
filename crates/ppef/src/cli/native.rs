@@ -17,17 +17,30 @@ use crate::host::{CaseDefinition, HostResult, MetricsExtractor, SutDefinition};
 use crate::types::SutRegistration;
 use serde_json::Value;
 
+/// Write a line to a standard stream. A reader that has gone away, as in `ppef plan | head -1`, is not a failure.
+///
+/// # Panics
+/// On any other write error, as `println!` does.
+fn write_line(stream: &mut dyn std::io::Write, message: &str) {
+    if let Err(error) = writeln!(stream, "{message}") {
+        assert!(
+            error.kind() == std::io::ErrorKind::BrokenPipe,
+            "failed printing: {error}"
+        );
+    }
+}
+
 /// Writes to the process's standard output and error.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct StdConsole;
 
 impl Console for StdConsole {
     fn out(&self, message: &str) {
-        println!("{message}");
+        write_line(&mut std::io::stdout(), message);
     }
 
     fn err(&self, message: &str) {
-        eprintln!("{message}");
+        write_line(&mut std::io::stderr(), message);
     }
 }
 
