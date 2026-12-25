@@ -179,6 +179,7 @@ fn build(root: &Path) -> Result<PathBuf, String> {
         &package.join("ppef.schema.json"),
     )?;
     no_node_imports(&package)?;
+    no_snippets(&package)?;
 
     checked(
         npm()
@@ -219,6 +220,20 @@ fn no_node_imports(package: &Path) -> Result<(), String> {
             if imports_node {
                 return Err(format!("{} imports a Node module", path.display()));
             }
+        }
+    }
+    Ok(())
+}
+
+/// `wasm-bindgen` writes a `snippets` directory for JavaScript that a crate, ours or a dependency's, carries as source. There must be none.
+fn no_snippets(package: &Path) -> Result<(), String> {
+    for directory in ["node", "bundler", "web", "cli"] {
+        let snippets = package.join(directory).join("snippets");
+        if snippets.exists() {
+            return Err(format!(
+                "{} holds hand-written JavaScript",
+                snippets.display()
+            ));
         }
     }
     Ok(())
