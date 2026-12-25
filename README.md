@@ -12,7 +12,7 @@ PPEF is written in Rust and is used three ways:
 | Python package `ppef-eval` (import `ppef`) | `pip install ppef-eval` | [Python](docs/python.md) |
 | npm package `ppef`, for Node and browsers | `npm install ppef` | [JavaScript and TypeScript](docs/javascript.md) |
 
-3.0.0 is not released yet: until it is, `npm install ppef` gives the 2.x TypeScript package, and the other two commands find nothing. To build from a clone of this repository, see [Development](#development).
+The Rust implementation starts at 3.0.0; earlier `ppef` releases on npm are the TypeScript package. If a registry does not offer 3.0.0 yet, build from a clone of this repository: see [Development](#development).
 
 ## Prerequisites
 

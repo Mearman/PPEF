@@ -97,6 +97,21 @@ Also: `mannWhitneyUTest` is `mann_whitney_u_test`, `bootstrapMeanInterval` `boot
 | `Perturbation`, `createPerturbation`, `getPerturbation`, `PERTURBATIONS`, `edgeRemovalPerturbation`, `nodeRemovalPerturbation`, `seedShiftPerturbation`, `weightNoisePerturbation` | `ppef::robustness` (the last four are `EDGE_REMOVAL`, `NODE_REMOVAL`, `SEED_SHIFT`, `WEIGHT_NOISE`) |
 | `JsonSchemaValidator`, `createValidator`, `formatValidationErrors` | `schemas::JsonSchemaCompiler` |
 
+## Exports of the subpaths
+
+Names reachable only through a subpath such as `ppef/executor/memory-monitor`.
+
+| 2.x | Rust |
+| --- | --- |
+| `SUT` | `host::{SutDefinition, Sut}` |
+| `SutInstance`, `SUTResult` | dropped: `Sut::run` returns the value itself |
+| `BinarySutFactory` | `executor::binary`, through `FnSutDefinition` |
+| `CheckpointConfig`, `CheckpointShard`, `WorkerIdentity` | `executor::checkpoint::CheckpointManager` and `executor::shard` |
+| `DEFAULT_MEMORY_CONFIG` | `executor::memory::MemoryMonitorConfig::default()` |
+| `checkMemoryUsage`, `getMemoryStats`, `getGlobalMemoryMonitor` | dropped: global state; create a `MemoryMonitor` |
+| `IChildProcess`, `IProcessSpawner`, `ISystemInfo`, `ProcessSpawner`, `SpawnOptions`, `SystemInfo`, `WorkerConfig`, `RunConfig`, `RegistryManifest`, `IDatasetsModule`, `IEvaluateModule`, `IExecutorModule`, `IRegistryModule`, `ISutRegistry`, `ISutsModule` | dropped: internals of the Node worker and process executors |
+| `AggregatedResultSchema`, `AggregationOutputSchema`, `CaseClassEffectSchema`, `ClaimEvaluationSchema`, `ClaimEvaluationSummarySchema`, `ClaimEvidenceSchema`, `ClaimStatusSchema`, `ComparisonMetricsSchema`, `CorrectnessResultSchema`, `CoverageMetricsSchema`, `EvaluationClaimOutputSchema`, `EvaluationResultSchema`, `ExploratoryEvaluationSummarySchema`, `FailureTypeSchema`, `MetricCorrelationSchema`, `MetricsCriterionOutputSchema`, `MetricsCriterionResultSchema`, `MetricsEvaluationSummarySchema`, `PairwiseComparisonSchema`, `ProvenanceSchema`, `RankedItemSchema`, `ResultBatchSchema`, `ResultMetricsSchema`, `ResultOutputsSchema`, `RobustnessAnalysisOutputSchema`, `RobustnessAnalysisResultSchema`, `RobustnessMetricsSchema`, `RunContextSchema`, `SummaryStatsSchema`, `SutMetricRankingSchema` | the Rust type of the same name without `Schema`; `ppef_schema()` and `ppef.schema.json` hold the schemas of the files, with these as their parts |
+
 ## Not carried over
 
 - The `examples/` programs: they were TypeScript and Python source. The programs in [rust.md](rust.md), [python.md](python.md) and [javascript.md](javascript.md) replace them and are run in CI.
