@@ -48,3 +48,25 @@ fn run_id_conformance_vectors() {
         );
     }
 }
+
+#[test]
+fn the_parity_list_names_every_export_of_2_0_3() {
+    let list = include_str!("../../../docs/parity.md");
+    let recorded = document("fixtures/recorded/exports.json");
+    let exports = recorded["exports"].as_array().unwrap();
+    assert!(!exports.is_empty());
+    let missing: Vec<&str> = exports
+        .iter()
+        .map(|name| name.as_str().unwrap())
+        .filter(|name| {
+            !list.split('`').skip(1).step_by(2).any(|code| {
+                code.split(|c: char| !c.is_alphanumeric() && c != '_')
+                    .any(|word| word == *name)
+            })
+        })
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "docs/parity.md does not name {missing:?}"
+    );
+}
