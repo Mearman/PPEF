@@ -4,14 +4,14 @@
 
 mod claims;
 mod comparison;
-mod config;
+pub(crate) mod config;
 mod exploratory;
 mod metrics;
 mod observations;
 mod registry;
 mod robustness;
 mod runner;
-mod schema;
+pub(crate) mod schema;
 mod types;
 
 pub use claims::{ClaimsEvaluator, ClaimsEvaluatorConfig, MINIMUM_OBSERVATIONS};

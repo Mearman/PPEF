@@ -21,7 +21,9 @@ const EQUALITY_TOLERANCE: f64 = 0.0001;
 const OPERATORS: [&str; 5] = ["gt", "gte", "lt", "lte", "eq"];
 
 /// Kind of criterion.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(rename_all = "kebab-case")]
 pub enum MetricsCriterionType {
     #[default]
@@ -31,7 +33,7 @@ pub enum MetricsCriterionType {
 }
 
 /// A comparison operator.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum ComparisonOperator {
     Gt,
@@ -70,21 +72,21 @@ impl ComparisonOperator {
 }
 
 /// The operator and value of a threshold criterion.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ThresholdRule {
     pub operator: ComparisonOperator,
     pub value: f64,
 }
 
 /// The baseline SUT of a baseline criterion and how to compare with it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct BaselineRule {
     pub sut: String,
     pub operator: ComparisonOperator,
 }
 
 /// The bounds of a target-range criterion; inclusive unless stated.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
 pub struct TargetRange {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -98,7 +100,7 @@ pub struct TargetRange {
 }
 
 /// A case class filter; accepted and echoed, not applied to aggregates.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
 pub struct CaseClassConstraint {
     /// A string or an array of strings.
@@ -107,7 +109,7 @@ pub struct CaseClassConstraint {
 }
 
 /// One criterion.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
 pub struct MetricsCriterion {
     pub criterion_id: String,
@@ -143,7 +145,7 @@ pub struct MetricsEvaluatorConfig {
 }
 
 /// Outcome of a criterion.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum CriterionStatus {
     Pass,
@@ -152,14 +154,14 @@ pub enum CriterionStatus {
 }
 
 /// The observed mean of one aggregate.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 pub struct ObservedMetric {
     pub sut: String,
     pub value: f64,
 }
 
 /// What a criterion expected.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ExpectedOutcome {
     #[serde(rename = "type")]
@@ -174,7 +176,7 @@ pub struct ExpectedOutcome {
 }
 
 /// Result of one criterion.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MetricsCriterionResult {
     pub criterion: MetricsCriterion,
@@ -186,7 +188,7 @@ pub struct MetricsCriterionResult {
 }
 
 /// Counts over all criteria.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MetricsSummaryTotals {
     pub total: usize,
@@ -199,7 +201,7 @@ pub struct MetricsSummaryTotals {
 }
 
 /// Data of a metrics evaluation.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 pub struct MetricsEvaluationSummary {
     pub version: String,
     pub timestamp: String,

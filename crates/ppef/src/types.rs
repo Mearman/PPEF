@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 /// Role of a system under test in an evaluation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum SutRole {
     Primary,
@@ -30,7 +30,7 @@ pub struct SutRegistration {
 }
 
 /// Reference to an external artefact.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ArtefactReference {
     /// One of `graph`, `path-set`, `subgraph`, `embedding` or `other`.
     #[serde(rename = "type")]
@@ -63,7 +63,7 @@ pub struct EvaluationCase {
 }
 
 /// Category of an evaluation failure.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum FailureType {
     NoOutput,
@@ -75,7 +75,7 @@ pub enum FailureType {
 }
 
 /// Run identity and context.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RunContext {
     pub run_id: String,
@@ -95,7 +95,7 @@ pub struct RunContext {
 }
 
 /// Correctness assessment. `matches_expected` is always serialised, `null` without an oracle.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CorrectnessResult {
     pub expected_exists: bool,
@@ -109,7 +109,7 @@ pub struct CorrectnessResult {
 }
 
 /// A ranked item of a ranking task.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RankedItem {
     pub item_id: String,
@@ -119,7 +119,7 @@ pub struct RankedItem {
 }
 
 /// Output artefacts and summaries.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ResultOutputs {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub summary: Option<Map<String, Value>>,
@@ -151,7 +151,7 @@ fn optional_numbers_or_nan<'de, D: serde::Deserializer<'de>>(
 }
 
 /// Numeric metrics of a run.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ResultMetrics {
     #[serde(default, deserialize_with = "numbers_or_nan")]
     pub numeric: IndexMap<String, f64>,
@@ -167,7 +167,7 @@ pub struct ResultMetrics {
 }
 
 /// Provenance for reproducibility.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Provenance {
     /// `platform` and `arch`, plus language-specific entries.
@@ -192,7 +192,7 @@ pub struct Provenance {
 }
 
 /// The canonical evaluation result.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct EvaluationResult {
     pub run: RunContext,
     pub correctness: CorrectnessResult,

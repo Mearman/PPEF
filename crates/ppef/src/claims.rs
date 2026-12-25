@@ -10,7 +10,9 @@ pub use crate::renderers::ClaimStatus;
 use crate::statistical::ConfidenceInterval;
 
 /// Where a claim is expected to hold.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(rename_all = "camelCase")]
 pub enum ValidityScope {
     #[default]
@@ -22,7 +24,9 @@ pub enum ValidityScope {
 }
 
 /// Asserted direction.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum ComparisonDirection {
     #[default]
@@ -31,7 +35,9 @@ pub enum ComparisonDirection {
 }
 
 /// How the two sides of a comparison are related.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum Pairing {
     /// The two SUTs are matched case by case.
@@ -42,7 +48,7 @@ pub enum Pairing {
 }
 
 /// Selection of the runs a claim or setting covers.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ScopeSelection {
     /// Allowed values (a primitive or an array of them) by key. The key `caseClass` matches the run's case class; every other key matches the run's configuration.
@@ -54,7 +60,7 @@ pub struct ScopeSelection {
 }
 
 /// One setting of a claim judged over several. It overrides the claim's SUT, baseline and selection keys that it names.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ClaimSetting {
     pub setting_id: String,
@@ -67,7 +73,7 @@ pub struct ClaimSetting {
 }
 
 /// Fields common to every claim.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ClaimBase {
     pub claim_id: String,
@@ -80,7 +86,7 @@ pub struct ClaimBase {
 }
 
 /// Fields common to claims computed from runs.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
 pub struct MeasuredClaim {
     #[serde(flatten)]
@@ -96,7 +102,7 @@ pub struct MeasuredClaim {
 }
 
 /// A claim decided by the interval rule: with a `baseline` it compares the two SUTs on the cases in scope, without one it is about the SUT's own values.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, rename_all = "camelCase")]
 pub struct IntervalClaim {
     #[serde(flatten)]
@@ -125,7 +131,7 @@ pub struct IntervalClaim {
 }
 
 /// A point check of the measured mean against a fixed reference value.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default)]
 pub struct PointClaim {
     #[serde(flatten)]
@@ -134,7 +140,7 @@ pub struct PointClaim {
 }
 
 /// The outcome a documented comparison records.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum DocumentedOutcome {
     Satisfied,
@@ -153,7 +159,7 @@ impl From<DocumentedOutcome> for ClaimStatus {
 }
 
 /// A documented comparison with prior work.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Documentation {
     pub outcome: DocumentedOutcome,
     pub comparison: String,
@@ -162,7 +168,7 @@ pub struct Documentation {
 }
 
 /// A claim adjudicated by documentation; pending without one.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default)]
 pub struct DocumentedClaim {
     #[serde(flatten)]
@@ -187,6 +193,27 @@ impl EvaluationClaim {
             Self::Point(claim) => &claim.measured.base,
             Self::Documented(claim) => &claim.base,
         }
+    }
+}
+
+/// The derived form would describe an externally tagged enum, which is not what is written.
+impl schemars::JsonSchema for EvaluationClaim {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "EvaluationClaim".into()
+    }
+
+    fn json_schema(generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        let interval = generator.subschema_for::<IntervalClaim>();
+        let point = generator.subschema_for::<PointClaim>();
+        let documented = generator.subschema_for::<DocumentedClaim>();
+        let tagged = |variant: schemars::Schema, kind: &str| {
+            schemars::json_schema!({
+                "allOf": [variant, {"properties": {"kind": {"const": kind}}, "required": ["kind"]}]
+            })
+        };
+        schemars::json_schema!({
+            "anyOf": [interval, tagged(point, "point"), tagged(documented, "documented")]
+        })
     }
 }
 
@@ -227,14 +254,14 @@ impl<'de> Deserialize<'de> for EvaluationClaim {
 }
 
 /// An interval together with the outcome it gives at a stricter level.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct SecondaryOutcome {
     pub interval: ConfidenceInterval,
     pub status: ClaimStatus,
 }
 
 /// The significance test of a comparison.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum SignificanceTest {
     WilcoxonSignedRank,
@@ -242,7 +269,7 @@ pub enum SignificanceTest {
 }
 
 /// Evidence supporting a claim evaluation.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ClaimEvidence {
     /// Number of observations: paired cases, or cases of the SUT for an absolute or point claim (the smaller sample when independent).
@@ -279,7 +306,7 @@ pub struct ClaimEvidence {
 }
 
 /// Result of one setting of a claim.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingEvaluation {
     pub setting_id: String,
@@ -290,7 +317,9 @@ pub struct SettingEvaluation {
 }
 
 /// Number of settings with each status.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
 pub struct StatusTallies {
     pub satisfied: usize,
     pub violated: usize,
@@ -299,7 +328,7 @@ pub struct StatusTallies {
 }
 
 /// Result of evaluating a single claim.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ClaimEvaluation {
     pub claim: EvaluationClaim,
@@ -320,7 +349,7 @@ pub struct ClaimEvaluation {
 }
 
 /// Counts over all claims.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ClaimTotals {
     pub total: usize,
@@ -333,7 +362,7 @@ pub struct ClaimTotals {
 }
 
 /// Summary of all claim evaluations.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 pub struct ClaimEvaluationSummary {
     pub version: String,
     pub timestamp: String,
