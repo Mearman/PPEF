@@ -8,7 +8,9 @@ use serde_json::{Map, Value};
 
 use super::args::RunOptions;
 use super::commands::{Level, Log, describe_aggregate_brief, write_file, write_json};
-use super::config::{CaseConfig, MetricsExtractorConfig, SutConfig, integral, load_config};
+use super::config::{
+    CaseConfig, LoadedConfig, MetricsExtractorConfig, SutConfig, integral, load_config,
+};
 use super::definitions;
 use super::host::CliHost;
 use crate::aggregation::{
@@ -46,6 +48,45 @@ pub struct ResultFile<'a> {
     pub results: &'a [EvaluationResult],
 }
 
+/// What a loaded configuration asks to be run: its executor settings with the top-level and per-definition schemas, and `jobs` in place of `executor.concurrency` when given.
+///
+/// # Errors
+/// When the `executor` object cannot be read.
+pub fn worker_job(loaded: &LoadedConfig, jobs: Option<i64>) -> HostResult<WorkerJob> {
+    let (config, raw) = (&loaded.config, &loaded.raw);
+    let mut settings = raw
+        .get("executor")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    if let Some(jobs) = jobs {
+        settings.insert("concurrency".to_owned(), Value::from(jobs.max(1)));
+    }
+    for (from, to) in [("input", "inputSchema"), ("output", "outputSchema")] {
+        if let Some(schema) = raw.get("schemas").and_then(|schemas| schemas.get(from)) {
+            settings.insert(to.to_owned(), schema.clone());
+        }
+    }
+    let mut settings = executor_config(settings)?;
+    settings.sut_output_schemas = config
+        .suts
+        .iter()
+        .filter_map(|sut| Some((sut.id.clone(), sut.output_schema.clone()?)))
+        .collect();
+    settings.case_input_schemas = config
+        .cases
+        .iter()
+        .filter_map(|case| Some((case.id.clone(), case.input_schema.clone()?)))
+        .collect();
+    Ok(WorkerJob {
+        executor: settings,
+        base_dir: loaded.base_dir.clone(),
+        suts: config.suts.clone(),
+        cases: config.cases.clone(),
+        metrics_extractor: config.metrics_extractor.clone(),
+    })
+}
+
 /// The platform of the host with the command line's schema compiler.
 fn platform<V: HostValue>(host: &dyn CliHost<V>) -> Platform {
     Platform {
@@ -60,7 +101,11 @@ pub(super) fn executor_config(object: Map<String, Value>) -> HostResult<Executor
         .map_err(|error| HostError(error.to_string()))
 }
 
-async fn load_definitions<V: HostValue>(
+/// The subjects, cases and metrics extractor a job names, with `.json` definitions and binary subjects built here and the rest loaded through `host`.
+///
+/// # Errors
+/// The first definition that cannot be read or loaded.
+pub async fn load_definitions<V: HostValue>(
     host: &dyn CliHost<V>,
     job: &WorkerJob,
 ) -> HostResult<Definitions<V>> {
@@ -242,41 +287,13 @@ async fn carry_out<V: HostValue>(
         }
     }
 
-    let mut settings = raw
-        .get("executor")
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
     if let Some(jobs) = options.jobs {
-        settings.insert("concurrency".to_owned(), Value::from(jobs.max(1)));
         log.debug(&format!("Concurrency overridden to {jobs}"));
     }
     if options.unsafe_in_process {
         log.warn("Running in-process without worker thread isolation (SUT crashes can crash CLI)");
     }
-    for (from, to) in [("input", "inputSchema"), ("output", "outputSchema")] {
-        if let Some(schema) = raw.get("schemas").and_then(|schemas| schemas.get(from)) {
-            settings.insert(to.to_owned(), schema.clone());
-        }
-    }
-    let mut settings = executor_config(settings)?;
-    settings.sut_output_schemas = config
-        .suts
-        .iter()
-        .filter_map(|sut| Some((sut.id.clone(), sut.output_schema.clone()?)))
-        .collect();
-    settings.case_input_schemas = config
-        .cases
-        .iter()
-        .filter_map(|case| Some((case.id.clone(), case.input_schema.clone()?)))
-        .collect();
-    let job = WorkerJob {
-        executor: settings,
-        base_dir: base_dir.clone(),
-        suts: config.suts.clone(),
-        cases: config.cases.clone(),
-        metrics_extractor: config.metrics_extractor.clone(),
-    };
+    let job = worker_job(&loaded, options.jobs)?;
 
     log.subheader("Loading SUTs...");
     for sut in &config.suts {
