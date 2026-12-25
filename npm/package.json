@@ -1,0 +1,53 @@
+{
+  "name": "ppef",
+  "version": "0.0.0",
+  "description": "Portable Programmatic Evaluation Framework - Claim-driven, deterministic evaluation for experiments",
+  "type": "module",
+  "exports": {
+    ".": {
+      "node": {
+        "types": "./node/ppef.d.ts",
+        "default": "./node/ppef.js"
+      },
+      "types": "./bundler/ppef.d.ts",
+      "default": "./bundler/ppef.js"
+    },
+    "./web": {
+      "types": "./web/ppef.d.ts",
+      "default": "./web/ppef.js"
+    },
+    "./web/ppef_bg.wasm": "./web/ppef_bg.wasm",
+    "./ppef.schema.json": "./ppef.schema.json",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ppef": "cli/ppef.js"
+  },
+  "files": [
+    "node",
+    "bundler",
+    "web",
+    "cli",
+    "ppef.schema.json"
+  ],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "keywords": [
+    "evaluation",
+    "framework",
+    "testing",
+    "experiments",
+    "claims-driven",
+    "wasm"
+  ],
+  "author": "Joseph Mearman",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mearman/PPEF.git"
+  },
+  "publishConfig": {
+    "provenance": true
+  }
+}
