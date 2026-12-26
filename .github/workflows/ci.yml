@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # The release asks for a run after it rewrites the tap and bucket manifests.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -111,3 +113,37 @@ jobs:
         shell: bash
         run: cargo install wasm-bindgen-cli --locked --version "$(cargo pkgid wasm-bindgen | sed 's/.*[@#:]//')"
       - run: cargo xtask npm smoke --browser
+
+  # Installs the released command through this repository as a Homebrew tap and as a Scoop bucket.
+  tap:
+    name: tap (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, macos-15-intel, windows-latest, windows-11-arm]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Both clone the checkout, so it needs a branch to be cloned.
+      - run: git checkout -B tap-test
+      - name: Install with Homebrew
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; fi
+          brew tap ppef-ci/ppef "$GITHUB_WORKSPACE"
+          brew install ppef-ci/ppef/ppef
+          brew test ppef-ci/ppef/ppef
+          ppef --version
+      - name: Install with Scoop
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+          scoop bucket add ppef "$env:GITHUB_WORKSPACE"
+          scoop install ppef/ppef
+          $expected = (Get-Content bucket/ppef.json | ConvertFrom-Json).version
+          $actual = ppef --version
+          if (-not ($actual -match [regex]::Escape($expected))) { throw "ppef --version printed '$actual', not $expected" }
