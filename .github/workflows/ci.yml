@@ -142,7 +142,8 @@ jobs:
         shell: pwsh
         run: |
           iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
-          scoop bucket add ppef "$env:GITHUB_WORKSPACE"
+          # Scoop takes a Git URL, which a bare Windows path is not.
+          scoop bucket add ppef ("file:///" + $env:GITHUB_WORKSPACE.Replace('\', '/'))
           scoop install ppef/ppef
           $expected = (Get-Content bucket/ppef.json | ConvertFrom-Json).version
           $actual = ppef --version
