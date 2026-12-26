@@ -9,6 +9,9 @@ const EXTENSIONS: [&str; 6] = ["rs", "toml", "lock", "yml", "json", "md"];
 /// Files without a telling extension.
 const FILES: [&str; 3] = [".gitattributes", ".gitignore", "LICENSE"];
 
+/// Homebrew reads a tap's package manifest only as Ruby, so this one file is allowed by its path, not by its extension.
+const FORMULA: &str = "Formula/ppef.rb";
+
 /// `wasm-bindgen` attributes that carry JavaScript or TypeScript as text, written apart so that this list does not match itself.
 const EMBEDDED: [&str; 2] = [
     concat!("inline", "_js"),
@@ -17,6 +20,9 @@ const EMBEDDED: [&str; 2] = [
 
 /// Why `path`, holding `content`, may not be committed.
 fn violation(path: &str, content: &[u8]) -> Option<String> {
+    if path == FORMULA {
+        return None;
+    }
     let path = Path::new(path);
     let name = path.file_name()?.to_str()?;
     let extension = path.extension().and_then(|extension| extension.to_str());
@@ -81,6 +87,8 @@ mod tests {
             "a.py",
             "a.pyi",
             "a.sh",
+            "a.rb",
+            "Formula/other.rb",
             ".husky/pre-commit",
         ] {
             assert!(violation(path, b"").is_some(), "{path}");
