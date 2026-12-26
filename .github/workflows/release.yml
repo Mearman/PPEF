@@ -1,4 +1,4 @@
-# Publishes the workspace version of all three packages. It runs only when a person starts it.
+# Publishes the workspace version of all three packages and the native command's binaries. It runs only when a person starts it.
 name: Release
 
 on:
@@ -16,6 +16,14 @@ on:
         description: Publish ppef to npm
         type: boolean
         default: true
+      binaries:
+        description: Attach native binaries to the GitHub release
+        type: boolean
+        default: true
+      source:
+        description: Ref to build the binaries from, when not the one dispatched
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -38,6 +46,7 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
   wheels:
+    if: inputs.pypi
     name: wheel (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -59,6 +68,7 @@ jobs:
           path: dist/*.whl
 
   sdist:
+    if: inputs.pypi
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -105,3 +115,62 @@ jobs:
         run: cargo install wasm-bindgen-cli --locked --version "$(cargo pkgid wasm-bindgen | sed 's/.*[@#:]//')"
       - run: cargo xtask npm build
       - run: npm publish ./target/npm/ppef-*.tgz --access public
+
+  binary:
+    if: inputs.binaries
+    name: binary (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          # The oldest Ubuntu runners, so the binary needs no newer glibc than they have.
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, archive: tar.gz, program: ppef }
+          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, archive: tar.gz, program: ppef }
+          - { os: macos-latest, target: aarch64-apple-darwin, archive: tar.gz, program: ppef }
+          - { os: macos-15-intel, target: x86_64-apple-darwin, archive: tar.gz, program: ppef }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, archive: zip, program: ppef.exe }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc, archive: zip, program: ppef.exe }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source || github.sha }}
+      - run: rustup toolchain install
+      - run: cargo build --release --locked -p ppef --bin ppef --target ${{ matrix.target }}
+      - name: Pack the binary with the licence
+        shell: bash
+        run: |
+          version="$(cargo pkgid -p ppef | sed 's/.*[@#:]//')"
+          mkdir dist
+          cp "target/${{ matrix.target }}/release/${{ matrix.program }}" LICENSE dist/
+          # The system tar of every runner picks the format from the suffix; Git's tar on Windows cannot write zip.
+          tar="tar"
+          if [ "$RUNNER_OS" = Windows ]; then tar="$SYSTEMROOT/System32/tar.exe"; fi
+          "$tar" -C dist -caf "ppef-$version-${{ matrix.target }}.${{ matrix.archive }}" "${{ matrix.program }}" LICENSE
+      - uses: actions/upload-artifact@v7
+        with:
+          name: binary-${{ matrix.target }}
+          path: ppef-*.${{ matrix.archive }}
+
+  github-release:
+    if: inputs.binaries
+    needs: binary
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source || github.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: dist
+      - name: Create the release if it is missing and attach the archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(cargo pkgid -p ppef | sed 's/.*[@#:]//')"
+          gh release view "v$version" >/dev/null 2>&1 || gh release create "v$version" --target "$(git rev-parse HEAD)" --title "v$version" --generate-notes
+          gh release upload "v$version" dist/* --clobber
