@@ -1,4 +1,4 @@
-//! Repository tasks: `cargo xtask <task>`. Each builds one distributable package and tests the built artefact the way a consumer installs it.
+//! Repository tasks: `cargo xtask <task>`. They build the distributable packages, test each built artefact the way a consumer installs it, and keep the tap manifests current.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -10,6 +10,7 @@ mod python;
 mod run;
 #[cfg(test)]
 mod rust_only;
+mod tap;
 
 /// The repository root.
 fn root() -> PathBuf {
@@ -25,7 +26,11 @@ fn main() -> ExitCode {
         Some("crate") => krate::task(&root, &args[1..]),
         Some("npm") => npm::task(&root, &args[1..]),
         Some("python") => python::task(&root, &args[1..]),
-        _ => Err("usage: cargo xtask <crate|npm|python> <build|smoke>".to_owned()),
+        Some("tap") => tap::task(&root, &args[1..]),
+        _ => Err(
+            "usage: cargo xtask <crate|npm|python> <build|smoke> | tap <version> <directory>"
+                .to_owned(),
+        ),
     };
     match outcome {
         Ok(()) => ExitCode::SUCCESS,

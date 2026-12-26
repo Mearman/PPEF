@@ -1,0 +1,17 @@
+{
+  "version": "3.0.0",
+  "description": "Claim-driven, deterministic evaluation framework for experiments",
+  "homepage": "https://github.com/Mearman/PPEF",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/Mearman/PPEF/releases/download/v3.0.0/ppef-3.0.0-x86_64-pc-windows-msvc.zip",
+      "hash": "d59a840db8a7943c64ab3f1e90f3c68a8e32e4f38f9c15b0d2709a449023510e"
+    },
+    "arm64": {
+      "url": "https://github.com/Mearman/PPEF/releases/download/v3.0.0/ppef-3.0.0-aarch64-pc-windows-msvc.zip",
+      "hash": "37eab1509fb510e82877a978a9150142c7f6be95b4bf5089d9b2e7bf9f5e2a03"
+    }
+  },
+  "bin": "ppef.exe"
+}
