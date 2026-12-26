@@ -12,6 +12,20 @@ PPEF is written in Rust and is used three ways:
 | Python package `ppef-eval` (import `ppef`) | `pip install ppef-eval` | [Python](docs/python.md) |
 | npm package `ppef`, for Node and browsers | `npm install ppef` | [JavaScript and TypeScript](docs/javascript.md) |
 
+The native command also installs from this repository, which is a Homebrew tap (macOS and Linux) and a Scoop bucket (Windows):
+
+```sh
+brew tap mearman/ppef https://github.com/Mearman/PPEF
+brew install mearman/ppef/ppef
+```
+
+```powershell
+scoop bucket add ppef https://github.com/Mearman/PPEF
+scoop install ppef/ppef
+```
+
+The binaries are also attached to each [GitHub release](https://github.com/Mearman/PPEF/releases).
+
 The Rust implementation starts at 3.0.0; earlier `ppef` releases on npm are the TypeScript package. If a registry does not offer 3.0.0 yet, build from a clone of this repository: see [Development](#development).
 
 ## Prerequisites
@@ -99,11 +113,11 @@ cargo xtask python build   # wheel; `smoke` installs it and runs docs/python.md
 cargo xtask npm build      # npm tarball; `smoke` installs it and runs docs/javascript.md
 ```
 
-Layout: `crates/ppef` is the library, the native command and, behind the `python` and `wasm` features, the bindings; the npm manifest is in `npm/`; `xtask` builds and tests the packages; `fixtures/recorded` holds output recorded from `ppef@2.0.3`.
+Layout: `crates/ppef` is the library, the native command and, behind the `python` and `wasm` features, the bindings; the npm manifest is in `npm/`; `xtask` builds and tests the packages; `Formula` and `bucket` are the Homebrew tap and Scoop bucket, rewritten by the release through `cargo xtask tap`; `fixtures/recorded` holds output recorded from `ppef@2.0.3`.
 
 Conventions:
 
-- All committed source is Rust. Besides manifests, CI configuration and documentation, nothing else is committed, and no JavaScript or TypeScript is written inside Rust strings: the glue, type declarations and stubs are generated at build time.
+- All committed source is Rust. Besides manifests (among them `Formula/ppef.rb`, which Homebrew reads only as Ruby), CI configuration and documentation, nothing else is committed, and no JavaScript or TypeScript is written inside Rust strings: the glue, type declarations and stubs are generated at build time.
 - Results must stay compatible with 2.x, as checked against the recorded fixtures.
 - Run IDs are SHA-256 over RFC 8785 canonical inputs; change nothing that alters them.
 - Conventional commits.
