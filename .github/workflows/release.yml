@@ -172,5 +172,41 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="$(cargo pkgid -p ppef | sed 's/.*[@#:]//')"
-          gh release view "v$version" >/dev/null 2>&1 || gh release create "v$version" --target "$(git rev-parse HEAD)" --title "v$version" --generate-notes
+          if ! gh release view "v$version" >/dev/null 2>&1; then
+            # A tag that already exists is released as it stands: the workflow token may not target an older commit by name.
+            if git ls-remote --exit-code --tags origin "v$version" >/dev/null; then at=(--verify-tag); else at=(--target "$(git rev-parse HEAD)"); fi
+            gh release create "v$version" "${at[@]}" --title "v$version" --generate-notes
+          fi
           gh release upload "v$version" dist/* --clobber
+
+  tap:
+    name: update the tap and bucket
+    if: inputs.binaries
+    needs: github-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: rustup toolchain install
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: dist
+      - name: Point the formula and manifest at the release, then check them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive="$(basename dist/ppef-*-x86_64-apple-darwin.tar.gz -x86_64-apple-darwin.tar.gz)"
+          version="${archive#ppef-}"
+          cargo xtask tap "$version" dist
+          git add Formula bucket
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore(release): point the tap and bucket at $version"
+          git push origin HEAD:main
+          # A push made with the workflow token starts no run, so ask for one: CI installs from both manifests.
+          gh workflow run ci.yml --ref main
